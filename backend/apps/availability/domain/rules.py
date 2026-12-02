@@ -25,12 +25,15 @@ class SlotStatus(StrEnum):
     EXPIRED = "EXPIRED"
 
 
-# Reserve, withdraw, cancel the reservation, and the hour passing without a session.
+# Reserve, withdraw, a student cancelling (the seat is republished), a monitor or an
+# administrator cancelling the last reservation (RN-005.4: never republished), and the hour
+# passing without a session.
 ALLOWED_TRANSITIONS = frozenset(
     {
         (SlotStatus.AVAILABLE, SlotStatus.RESERVED),
         (SlotStatus.AVAILABLE, SlotStatus.CANCELLED),
         (SlotStatus.RESERVED, SlotStatus.AVAILABLE),
+        (SlotStatus.RESERVED, SlotStatus.CANCELLED),
         (SlotStatus.RESERVED, SlotStatus.EXPIRED),
     }
 )

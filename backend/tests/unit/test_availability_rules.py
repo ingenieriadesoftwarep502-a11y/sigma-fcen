@@ -106,6 +106,8 @@ ALLOWED = {
     (SlotStatus.AVAILABLE, SlotStatus.RESERVED),
     (SlotStatus.AVAILABLE, SlotStatus.CANCELLED),
     (SlotStatus.RESERVED, SlotStatus.AVAILABLE),
+    # RN-005.4: a monitor or an administrator ends the last reservation; nothing is republished.
+    (SlotStatus.RESERVED, SlotStatus.CANCELLED),
     (SlotStatus.RESERVED, SlotStatus.EXPIRED),
 }
 

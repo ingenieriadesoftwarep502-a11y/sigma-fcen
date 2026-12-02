@@ -181,10 +181,17 @@ def _canceller(reservation: Reservation, slot: AvailabilitySlot, actor: User) ->
 def cancel_reservation(
     *, reservation: Reservation, actor: User, reason: str | None = None
 ) -> Reservation:
-    """Ends a CONFIRMED reservation and frees its seat, atomically (T-04.12 to T-04.16).
+    """Ends a CONFIRMED reservation, atomically (T-04.12 to T-04.16).
 
     ADR-011: the student cancels freely up to 4 hours before the start; later it is recorded
     as a no-show. The monitor or an administrator cancel with a mandatory reason.
+
+    What happens to the slot depends on who cancels (RN-005.4):
+    - The student: the seat is republished, so a full slot becomes AVAILABLE again. This
+      holds even on a slot that a monitor or administrator closed earlier.
+    - The monitor or an administrator: nothing is republished. Without any other CONFIRMED
+      reservation the slot is withdrawn (CANCELLED, as `cancel_slot` does); otherwise it is
+      kept for the remaining students but closed to new bookings (RESERVED).
     """
     _lock_user(actor)
     slot = _lock_slot(reservation.slot_id)
@@ -208,7 +215,18 @@ def cancel_reservation(
         outcome = ReservationStatus.CANCELLED
 
     locked.transition_to(outcome, by=actor, at=now, reason=cleaned)
-    if slot.status == SlotStatus.RESERVED:
-        slot.transition_to(SlotStatus.AVAILABLE)
+    _release_slot(slot, by_student=role == Role.Code.STUDENT)
     notify_reservation_cancelled(locked, slot=slot)
     return locked
+
+
+def _release_slot(slot: AvailabilitySlot, *, by_student: bool) -> None:
+    """The slot after a cancellation; see `cancel_reservation` for the rule (RN-005.4)."""
+    if by_student:
+        if slot.status == SlotStatus.RESERVED:
+            slot.transition_to(SlotStatus.AVAILABLE)
+        return
+    if not _confirmed_count(slot):
+        slot.transition_to(SlotStatus.CANCELLED)
+    elif slot.status == SlotStatus.AVAILABLE:
+        slot.transition_to(SlotStatus.RESERVED)
