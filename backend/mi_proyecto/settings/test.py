@@ -9,3 +9,7 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Messages stay in django.core.mail.outbox; nothing leaves the machine.
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+
+# Tests never run collectstatic: WhiteNoise looks files up per request instead of scanning the
+# (missing) STATIC_ROOT at start-up, which would warn on every request.
+WHITENOISE_AUTOREFRESH = True

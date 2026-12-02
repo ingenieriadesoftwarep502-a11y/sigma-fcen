@@ -189,7 +189,7 @@ Mismo vocabulario en documentos, código, pruebas e interfaz. El detalle semánt
 | RNF-MAN-002 | Mantenibilidad | API versionada bajo el prefijo `/api/v1/` | Revisión de rutas | `[PROPUESTA]` |
 | RNF-OBS-001 | Observabilidad | Registro estructurado de errores con identificador de correlación | Revisión de configuración de logging | `[PROPUESTA]` |
 | RNF-OPS-001 | Operación | Entorno reproducible con un solo comando documentado | Un integrante ajeno levanta el proyecto siguiendo el README | `[CONFIRMADO]` ADR-005 (PostgreSQL local) |
-| RNF-INT-001 | Integración | Compatibilidad futura con autenticación institucional | Diseño de capa de autenticación desacoplada | `[PENDIENTE]` ADR-015 |
+| RNF-INT-001 | Integración | Compatibilidad futura con autenticación institucional | Diseño de capa de autenticación desacoplada | `[CONFIRMADO]` ADR-015: fuera de alcance de la v1 |
 | RNF-DAT-001 | Datos | Todas las marcas de tiempo en UTC; presentación en `America/Bogota` | Prueba de conversión de zona horaria | `[PROPUESTA]` |
 | RNF-DAT-002 | Datos | Borrado lógico en usuarios, sesiones y evaluaciones | Revisión de modelos | `[PROPUESTA]` |
 

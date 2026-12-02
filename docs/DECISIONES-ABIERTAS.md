@@ -44,21 +44,7 @@ ADR-013 cerrado el 2026-12-02 y registrado en [§2](#2-decisiones-cerradas).
 
 ---
 
-#### ADR-014 · Proveedor y estrategia de despliegue
-
-- **Estado:** `[PENDIENTE]`
-- **Bloquea:** FASE-10, RNF-OPS-001
-- **Opciones:** Railway o Render (backend + PostgreSQL gestionado) con Vercel para el frontend; alternativamente infraestructura de la Dirección de Tecnología de la universidad.
-- **Pregunta:** ¿El despliegue es en nube pública o en infraestructura institucional?
-
----
-
-#### ADR-015 · Integración con sistemas institucionales
-
-- **Estado:** `[PENDIENTE]`
-- **Bloquea:** FASE-10, RNF-INT-001
-- **Contexto:** el documento base menciona autenticación institucional y bases de datos institucionales sin especificar protocolos ni contactos.
-- **Pregunta:** ¿Existe un contacto en la Dirección de Tecnología y un protocolo disponible (SAML, LDAP, OAuth2, API de estudiantes)? Si no lo hay, ¿se declara fuera de alcance para esta versión?
+ADR-014 y ADR-015 cerrados el 2026-12-02 y registrados en [§2](#2-decisiones-cerradas). No quedan decisiones abiertas.
 
 ---
 
@@ -81,6 +67,8 @@ Se registran aquí al confirmarse. Formato obligatorio:
 | ADR-011 | Política de cancelación: (1) el estudiante cancela con al menos 4 h de anticipación al inicio de la franja; (2) si cancela fuera de esa ventana, la reserva queda como inasistencia (`NO_SHOW`) en su historial y el cupo se libera igualmente; (3) el monitor puede cancelar una reserva con justificación obligatoria y queda registrado el autor (la notificación se documenta como evento de dominio, no se implementa en v1); (4) sin penalización por inasistencias reiteradas en v1: solo se miden y se reportan. | `[CONFIRMADO]` | Alejandro Puerta Loaiza | 2026-10-19 | FASE-04, DDD §4.4, §5 (RN-005) y §6.2, TRD §3 (HU-04) |
 | ADR-012 | Repositorio de materiales: (1) disco local tras Django storages; (2) cualquier documento salvo ejecutables, con verificación del contenido real en formatos conocidos; (3) videos solo como enlace de YouTube embebido; (4) 20 MB por documento, configurable; (5) suben el monitor asignado y el docente de la asignatura en el período actual, ven todos los autenticados; (6) sin antivirus en v1, como deuda técnica. | `[CONFIRMADO]` | Alejandro Puerta Loaiza | 2026-10-20 | FASE-07, DDD §4.7 y §5 (RN-008), TRD §3 (HU-08), SAD |
 | ADR-013 | Métricas administrativas: seis fórmulas explícitas (monitorías realizadas, estudiantes atendidos, demanda por asignatura, horarios de mayor demanda, valoración de monitores y cumplimiento del programa), `committed_hours` como total del período, horas cumplidas como suma de `duration_minutes` de las sesiones registradas, y exportación a Excel (RF-092). Detalle abajo. | `[CONFIRMADO]` | Alejandro Puerta Loaiza (escala 1–5 y mínimo de 2: dueño de producto, 2026-11-10) | 2026-12-02 | FASE-09, DDD §5 (RN-010), TRD §4.9 y HU-10 |
+| ADR-014 | Despliegue: **Vercel** (frontend) + **Railway** (backend, gunicorn + WhiteNoise) + **Neon** (PostgreSQL). Vercel reenvía `/api/*` a Railway, de modo que el navegador ve un solo sitio y las cookies de sesión son de primera parte. Despliegue automático desde `main`; migraciones en el *pre-deploy* de Railway. Guía en `docs/DESPLIEGUE.md`. | `[CONFIRMADO]` | Alejandro Puerta Loaiza | 2026-12-02 | FASE-10, TRD (RNF-OPS-001), `docs/DESPLIEGUE.md` |
+| ADR-015 | Integración con sistemas institucionales: **fuera de alcance de la versión 1**. El acceso sigue siendo por correo `@unal.edu.co` y contraseña (ADR-009); la capa de autenticación queda desacoplada para integrarla en una versión futura. | `[CONFIRMADO]` | Alejandro Puerta Loaiza | 2026-12-02 | FASE-10, TRD (RNF-INT-001) |
 
 ---
 
@@ -369,6 +357,6 @@ Provienen de la definición original del proyecto y se consideran confirmadas po
 | FASE-07 | Ninguno (ADR-012 confirmado el 2026-10-20) |
 | FASE-08 | Ninguno (ADR-008 confirmado; RF-083 confirmado el 2026-11-10 por el dueño de producto: "dificultades frecuentes" son los `Topic` más repetidos en las sesiones de los cursos del docente, ordenados por frecuencia, sin migraciones nuevas) |
 | FASE-09 | Ninguno (ADR-013 confirmado el 2026-12-02) |
-| FASE-10 | ADR-014, ADR-015 |
+| FASE-10 | Ninguno (ADR-014 y ADR-015 confirmados el 2026-12-02) |
 
-> **3 decisiones abiertas. 12 cerradas. FASE-01 ya no tiene ADR bloqueantes; su inicio depende del DoD de FASE-00 y de confirmar sus contratos y criterios (gate G1).**
+> **0 decisiones abiertas. 15 cerradas. FASE-01 ya no tiene ADR bloqueantes; su inicio depende del DoD de FASE-00 y de confirmar sus contratos y criterios (gate G1).**
