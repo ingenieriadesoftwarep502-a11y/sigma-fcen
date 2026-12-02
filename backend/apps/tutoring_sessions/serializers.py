@@ -32,6 +32,8 @@ FIXED_SLOT_MESSAGE = "La franja de una sesión no se puede cambiar."
 # Context key: the viewer reads everything (monitor, teacher, admin) or only their part.
 FULL_VIEW = "full_view"
 VIEWER = "viewer"
+# Context key: the material switch keeps the linked material away from this viewer.
+HIDE_MATERIALS = "hide_materials"
 
 
 class TopicSerializer(serializers.ModelSerializer[Topic]):
@@ -71,7 +73,7 @@ class TutoringSessionSerializer(serializers.ModelSerializer[TutoringSession]):
 
     slot = ReservationSlotSerializer(read_only=True)
     topics = TopicSerializer(many=True, read_only=True)
-    materials = SessionMaterialSerializer(many=True, read_only=True)
+    materials = serializers.SerializerMethodField()
     notes = serializers.SerializerMethodField()
     attendance = serializers.SerializerMethodField()
     editable_until = serializers.SerializerMethodField()
@@ -94,6 +96,13 @@ class TutoringSessionSerializer(serializers.ModelSerializer[TutoringSession]):
 
     def _full(self) -> bool:
         return bool(self.context.get(FULL_VIEW, True))
+
+    @extend_schema_field(SessionMaterialSerializer(many=True))
+    def get_materials(self, session: TutoringSession) -> list[dict[str, Any]]:
+        """Empty, never absent, while the material switch hides it from the viewer."""
+        if self.context.get(HIDE_MATERIALS, False):
+            return []
+        return list(SessionMaterialSerializer(session.materials.all(), many=True).data)
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_notes(self, session: TutoringSession) -> str | None:

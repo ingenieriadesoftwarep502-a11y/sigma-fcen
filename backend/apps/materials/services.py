@@ -1,4 +1,5 @@
-"""Material use cases: add a document or a video to a subject, and remove it (FASE-07 §3).
+"""Material use cases: add a document or a video to a subject, remove it (FASE-07 §3), and
+turn the whole module on or off.
 
 The stored file always gets a generated name (T-07.5); its validated metadata (sanitized
 original name, content type guessed from the extension, size) is kept on the row. Removal is
@@ -28,7 +29,7 @@ from apps.materials.domain.rules import (
     sanitize_filename,
     youtube_id_from,
 )
-from apps.materials.models import Material
+from apps.materials.models import Material, MaterialSettings
 from apps.materials.selectors import can_remove, upload_roles
 
 NOT_ALLOWED_MESSAGE = (
@@ -101,3 +102,12 @@ def remove_material(*, material: Material, actor: User) -> Material:
     material.removed_by = actor
     material.save(update_fields=["is_active", "removed_at", "removed_by"])
     return material
+
+
+def set_material_module_enabled(*, actor: User, enabled: bool) -> MaterialSettings:
+    """Turns the whole material module on or off; the view only lets administrators in."""
+    material_settings, _ = MaterialSettings.objects.update_or_create(
+        pk=MaterialSettings.SINGLETON_ID,
+        defaults={"is_enabled": enabled, "updated_by": actor},
+    )
+    return material_settings

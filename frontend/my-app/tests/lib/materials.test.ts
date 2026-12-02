@@ -1,16 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { forgetCsrfToken } from "@/lib/api-client";
+import { ApiError, forgetCsrfToken } from "@/lib/api-client";
 import {
   addVideo,
   documentFamily,
   extensionOf,
   fileProblem,
   formatFileSize,
+  getMaterialSettings,
+  isMaterialDisabled,
   listMaterials,
   listUploadableSubjects,
+  MATERIAL_DISABLED_MESSAGE,
   MAX_FILE_BYTES,
   removeMaterial,
+  setMaterialEnabled,
   titleFromFileName,
   uploadDocument,
   youtubeEmbedUrl,
@@ -125,6 +129,49 @@ describe("materials API (FASE-07)", () => {
     const [url, init] = onlyCall();
     expect(url).toBe(`${BASE_URL}/materials/m-1/`);
     expect(init.method).toBe("DELETE");
+  });
+
+  it("reads the global switch of the material module", async () => {
+    respond({ enabled: false, updated_at: "2026-11-30T15:00:00Z" });
+
+    await expect(getMaterialSettings()).resolves.toEqual({
+      enabled: false,
+      updated_at: "2026-11-30T15:00:00Z",
+    });
+    expect(onlyCall()[0]).toBe(`${BASE_URL}/materials/settings/`);
+  });
+
+  it("turns the material module on or off", async () => {
+    respond({ enabled: true, updated_at: "2026-11-30T15:00:00Z" });
+
+    await setMaterialEnabled(true);
+
+    const [url, init] = onlyCall();
+    expect(url).toBe(`${BASE_URL}/materials/settings/`);
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual({ enabled: true });
+  });
+});
+
+describe("material switch errors", () => {
+  it("recognizes the refusal of a disabled module", () => {
+    const disabled = new ApiError(403, MATERIAL_DISABLED_MESSAGE, {
+      type: "material_disabled",
+      title: "Permiso denegado",
+      status: 403,
+      detail: MATERIAL_DISABLED_MESSAGE,
+      instance: "/api/v1/materials/",
+    });
+
+    expect(isMaterialDisabled(disabled)).toBe(true);
+  });
+
+  it("tells it apart from any other refusal", () => {
+    const forbidden = new ApiError(403, "No", { type: "permission_denied", detail: "No" });
+
+    expect(isMaterialDisabled(forbidden)).toBe(false);
+    expect(isMaterialDisabled(new ApiError(0, "Network", null))).toBe(false);
+    expect(isMaterialDisabled(new Error("boom"))).toBe(false);
   });
 });
 

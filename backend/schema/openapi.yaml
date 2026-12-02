@@ -859,7 +859,60 @@ paths:
           description: ''
         '401':
           description: Error en el formato de SAD §6.3 (type, title, detail…).
+        '403':
+          description: Error en el formato de SAD §6.3 (type, title, detail…).
         '404':
+          description: Error en el formato de SAD §6.3 (type, title, detail…).
+  /api/v1/materials/settings/:
+    get:
+      operationId: materials_settings_retrieve
+      description: |-
+        The global switch of the material module: anyone signed in reads it, admins change it.
+
+        It is not a material view, so it stays readable while the module is off.
+      tags:
+      - materials
+      security:
+      - cookieJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialSettings'
+          description: ''
+    put:
+      operationId: materials_settings_update
+      description: |-
+        The global switch of the material module: anyone signed in reads it, admins change it.
+
+        It is not a material view, so it stays readable while the module is off.
+      tags:
+      - materials
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaterialSettingsUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MaterialSettingsUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MaterialSettingsUpdate'
+        required: true
+      security:
+      - cookieJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialSettings'
+          description: ''
+        '400':
+          description: Error en el formato de SAD §6.3 (type, title, detail…).
+        '403':
           description: Error en el formato de SAD §6.3 (type, title, detail…).
   /api/v1/materials/subjects/:
     get:
@@ -879,6 +932,8 @@ paths:
                 items:
                   $ref: '#/components/schemas/UploadableSubject'
           description: ''
+        '403':
+          description: Error en el formato de SAD §6.3 (type, title, detail…).
   /api/v1/monitor-assignments/:
     get:
       operationId: monitor_assignments_list
@@ -3092,6 +3147,31 @@ components:
       description: |-
         * `DOCUMENT` - DOCUMENT
         * `VIDEO` - VIDEO
+    MaterialSettings:
+      type: object
+      description: The global switch of the material module, as anyone signed in reads
+        it.
+      properties:
+        enabled:
+          type: boolean
+          readOnly: true
+          description: Si es falso, solo los administradores acceden al material.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - enabled
+      - updated_at
+    MaterialSettingsUpdate:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: Habilita (true) o deshabilita (false) el material.
+      required:
+      - enabled
     ModalityEnum:
       enum:
       - IN_PERSON

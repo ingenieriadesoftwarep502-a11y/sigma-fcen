@@ -12,6 +12,7 @@ import { requestErrorMessage } from "@/lib/api-client";
 import { materialSubjectPath } from "@/lib/auth";
 import { listUploadableSubjects, type UploadableSubject } from "@/lib/materials";
 
+import { useReportMaterialDisabled } from "../material-switch";
 import styles from "./material-subjects.module.css";
 
 type State =
@@ -29,6 +30,7 @@ function plural(count: number, one: string, many: string): string {
 export function useUploadableSubjects() {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<State>({ status: "loading" });
+  const reportDisabled = useReportMaterialDisabled();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -38,12 +40,13 @@ export function useUploadableSubjects() {
       },
       (error: unknown) => {
         if (!controller.signal.aborted) {
+          reportDisabled(error);
           setState({ status: "error", attempt, message: requestErrorMessage(error) });
         }
       },
     );
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, reportDisabled]);
 
   const settled = state.status !== "loading" && state.attempt === attempt;
   return {

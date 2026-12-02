@@ -4,13 +4,14 @@ Listings join what their serializers print, so a page costs a fixed number of qu
 (RNF-PER-001).
 """
 
+from django.contrib.auth.models import AnonymousUser
 from django.db.models import Count, Q, QuerySet
 
 from apps.academics.models import AcademicTerm, Course, MonitorAssignment, Subject
 from apps.academics.selectors import current_term
 from apps.accounts.models import Role, User
 from apps.materials.domain.rules import MaterialKind
-from apps.materials.models import Material
+from apps.materials.models import Material, MaterialSettings
 
 
 def materials_with_details() -> QuerySet[Material]:
@@ -95,3 +96,29 @@ def can_remove(user: User, material: Material, *, is_admin: bool | None = None) 
     if material.uploaded_by_id == user.pk:
         return True
     return user.has_role(Role.Code.ADMIN) if is_admin is None else is_admin
+
+
+def material_module_enabled() -> bool:
+    """Whether the material module is on for everyone; true until an administrator turns it off."""
+    enabled = (
+        MaterialSettings.objects.filter(pk=MaterialSettings.SINGLETON_ID)
+        .values_list("is_enabled", flat=True)
+        .first()
+    )
+    return True if enabled is None else enabled
+
+
+def material_hidden_from(user: User | AnonymousUser) -> bool:
+    """Whether the switch keeps the material away from `user`: off, and not an administrator.
+
+    The switch is read first, so while it is on no role lookup is spent.
+    """
+    if material_module_enabled():
+        return False
+    return not (user.is_authenticated and user.has_role(Role.Code.ADMIN))
+
+
+def material_settings() -> MaterialSettings:
+    """The switch row; an unsaved default when it does not exist yet."""
+    stored = MaterialSettings.objects.filter(pk=MaterialSettings.SINGLETON_ID).first()
+    return stored or MaterialSettings(pk=MaterialSettings.SINGLETON_ID)

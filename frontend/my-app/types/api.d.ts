@@ -376,6 +376,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/materials/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The global switch of the material module: anyone signed in reads it, admins change it.
+         *
+         *     It is not a material view, so it stays readable while the module is off.
+         */
+        get: operations["materials_settings_retrieve"];
+        /**
+         * @description The global switch of the material module: anyone signed in reads it, admins change it.
+         *
+         *     It is not a material view, so it stays readable while the module is off.
+         */
+        put: operations["materials_settings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/materials/subjects/": {
         parameters: {
             query?: never;
@@ -1314,6 +1340,17 @@ export interface components {
          * @enum {string}
          */
         MaterialKindEnum: "DOCUMENT" | "VIDEO";
+        /** @description The global switch of the material module, as anyone signed in reads it. */
+        MaterialSettings: {
+            /** @description Si es falso, solo los administradores acceden al material. */
+            readonly enabled: boolean;
+            /** Format: date-time */
+            readonly updated_at: string | null;
+        };
+        MaterialSettingsUpdate: {
+            /** @description Habilita (true) o deshabilita (false) el material. */
+            enabled: boolean;
+        };
         /**
          * @description * `IN_PERSON` - Presencial
          *     * `VIRTUAL` - Virtual
@@ -2915,7 +2952,72 @@ export interface operations {
                 content?: never;
             };
             /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    materials_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialSettings"];
+                };
+            };
+        };
+    };
+    materials_settings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaterialSettingsUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["MaterialSettingsUpdate"];
+                "multipart/form-data": components["schemas"]["MaterialSettingsUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialSettings"];
+                };
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2939,6 +3041,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UploadableSubject"][];
                 };
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

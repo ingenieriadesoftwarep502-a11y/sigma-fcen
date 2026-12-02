@@ -14,6 +14,7 @@ import {
   MY_RESERVATIONS_PATH,
   type RoleCode,
   SESSIONS_PATH,
+  SETTINGS_ADMIN_PATH,
   SUBJECT_WORKSPACE_PATH,
   SUBJECTS_PATH,
   USERS_ADMIN_PATH,
@@ -27,6 +28,13 @@ export type NavItem = {
   roles?: readonly RoleCode[];
   /** When set, the entry is hidden from people whose roles make this return true. */
   hiddenFor?: (roles: readonly RoleCode[]) => boolean;
+  /** The study material module: hidden while the administration keeps it disabled. */
+  material?: true;
+};
+
+export type NavOptions = {
+  /** True when the material switch is off for this person (never for administrators). */
+  materialDisabled?: boolean;
 };
 
 /** Home is redundant for someone who starts elsewhere, such as a teacher's workspace. */
@@ -48,15 +56,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: MY_MONITORING_PATH, label: "Mis monitorías", icon: "support", roles: ["MONITOR"] },
   { href: SESSIONS_PATH, label: "Sesiones", icon: "edit", roles: ["MONITOR"] },
   // Teachers reach their subject's material from the workspace.
-  { href: MATERIALS_PATH, label: "Material", icon: "folder", roles: ["MONITOR"] },
+  { href: MATERIALS_PATH, label: "Material", icon: "folder", roles: ["MONITOR"], material: true },
   { href: CATALOG_ADMIN_PATH, label: "Catálogo", icon: "catalog", roles: ["ADMIN"] },
   { href: USERS_ADMIN_PATH, label: "Usuarios", icon: "users", roles: ["ADMIN"] },
+  { href: SETTINGS_ADMIN_PATH, label: "Configuración", icon: "settings", roles: ["ADMIN"] },
 ];
 
-export function navItemsFor(roles: readonly RoleCode[]): NavItem[] {
+export function navItemsFor(roles: readonly RoleCode[], options: NavOptions = {}): NavItem[] {
   return NAV_ITEMS.filter(
     (item) =>
-      (!item.roles || item.roles.some((role) => roles.includes(role))) && !item.hiddenFor?.(roles),
+      (!item.roles || item.roles.some((role) => roles.includes(role))) &&
+      !item.hiddenFor?.(roles) &&
+      !(item.material && options.materialDisabled),
   );
 }
 

@@ -1,9 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SessionProvider } from "@/features/auth/session/session-provider";
+import { MaterialSwitchProvider } from "@/features/materials/material-switch";
 import AppNavigation from "@/features/navigation/components/app-navigation";
 import { getCurrentUser, type RoleCode } from "@/lib/auth";
+import { getMaterialSettings } from "@/lib/materials";
 
 let pathname = "/inicio";
 vi.mock("next/navigation", () => ({
@@ -15,9 +17,16 @@ vi.mock("@/lib/auth", async (importOriginal) => ({
   getCurrentUser: vi.fn(),
 }));
 
-const getCurrentUserMock = vi.mocked(getCurrentUser);
+vi.mock("@/lib/materials", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/materials")>()),
+  getMaterialSettings: vi.fn(),
+}));
 
-async function renderFor(roles: RoleCode[]) {
+const getCurrentUserMock = vi.mocked(getCurrentUser);
+const settingsMock = vi.mocked(getMaterialSettings);
+
+async function renderFor(roles: RoleCode[], materialEnabled = true) {
+  settingsMock.mockResolvedValue({ enabled: materialEnabled, updated_at: null });
   getCurrentUserMock.mockResolvedValue({
     id: "3f0c2b1e-0000-4000-8000-000000000001",
     email: "ana.perez@unal.edu.co",
@@ -27,7 +36,9 @@ async function renderFor(roles: RoleCode[]) {
   });
   render(
     <SessionProvider>
-      <AppNavigation />
+      <MaterialSwitchProvider>
+        <AppNavigation />
+      </MaterialSwitchProvider>
     </SessionProvider>,
   );
   await screen.findAllByRole("link");
@@ -180,6 +191,37 @@ describe("AppNavigation", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("hides the monitor's material entry while the module is disabled", async () => {
+    await renderFor(["MONITOR"], false);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "Material" })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("link", { name: "Mis monitorías" })).toBeInTheDocument();
+  });
+
+  it("keeps the material entry for an administrator who also monitors", async () => {
+    await renderFor(["MONITOR", "ADMIN"], false);
+
+    await waitFor(() => expect(settingsMock).toHaveBeenCalled());
+    expect(screen.getByRole("link", { name: "Material" })).toHaveAttribute("href", "/material");
+  });
+
+  it("links administrators to the platform settings", async () => {
+    await renderFor(["ADMIN"]);
+
+    expect(screen.getByRole("link", { name: "Configuración" })).toHaveAttribute(
+      "href",
+      "/admin/configuracion",
+    );
+  });
+
+  it("offers the platform settings to administrators only", async () => {
+    await renderFor(["STUDENT", "MONITOR", "TEACHER"]);
+
+    expect(screen.queryByRole("link", { name: "Configuración" })).not.toBeInTheDocument();
   });
 
   it("links administrators to the catalog", async () => {

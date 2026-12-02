@@ -396,7 +396,8 @@ def test_t_05_15_monitor_listing_has_no_n_plus_one(world: dict[str, Any]) -> Non
         response = client.get(MINE_URL)
 
     assert response.json()["count"] == 4
-    assert len(queries) <= 5, [query["sql"] for query in queries]
+    # Fixed per request, whatever the page size: one more reads the material switch.
+    assert len(queries) <= 6, [query["sql"] for query in queries]
 
 
 # --- GET /tutoring-sessions/history/ (HU-12) ----------------------------------------------------

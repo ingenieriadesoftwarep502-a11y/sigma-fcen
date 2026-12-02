@@ -7,6 +7,7 @@ import Button from "@/components/ui/button";
 import TextField from "@/components/ui/text-field";
 import ToggleChip from "@/components/ui/toggle-chip";
 import { slotDayLabel, slotTimeRange } from "@/features/availability/labels";
+import { useMaterialAccess, useReportMaterialDisabled } from "@/features/materials/material-switch";
 import { formErrors, requestErrorMessage } from "@/lib/api-client";
 import { listMaterials, type Material } from "@/lib/materials";
 import {
@@ -57,8 +58,11 @@ function toggled(ids: readonly string[], id: string): string[] {
   return ids.includes(id) ? ids.filter((current) => current !== id) : [...ids, id];
 }
 
-/** The subject's topics and material, loaded once for the form. */
-function useSubjectCatalog(subjectId: number) {
+/**
+ * The subject's topics and material, loaded once for the form. The material is only asked for
+ * once the switch is known to allow it, so nothing is requested while it is disabled.
+ */
+function useSubjectCatalog(subjectId: number, materialAllowed: boolean) {
   const [topics, setTopics] = useState<Topic[] | null>(null);
   const [materials, setMaterials] = useState<Material[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,15 +70,9 @@ function useSubjectCatalog(subjectId: number) {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    Promise.all([
-      listTopics(subjectId, signal),
-      listMaterials(subjectId, "DOCUMENT", 1, signal),
-      listMaterials(subjectId, "VIDEO", 1, signal),
-    ]).then(
-      ([loadedTopics, documents, videos]) => {
-        if (signal.aborted) return;
-        setTopics(loadedTopics);
-        setMaterials([...documents.results, ...videos.results]);
+    listTopics(subjectId, signal).then(
+      (loaded) => {
+        if (!signal.aborted) setTopics(loaded);
       },
       (failure: unknown) => {
         if (!signal.aborted) setError(requestErrorMessage(failure));
@@ -83,18 +81,40 @@ function useSubjectCatalog(subjectId: number) {
     return () => controller.abort();
   }, [subjectId]);
 
-  return { topics, setTopics, materials, error };
+  useEffect(() => {
+    if (!materialAllowed) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    Promise.all([
+      listMaterials(subjectId, "DOCUMENT", 1, signal),
+      listMaterials(subjectId, "VIDEO", 1, signal),
+    ]).then(
+      ([documents, videos]) => {
+        if (!signal.aborted) setMaterials([...documents.results, ...videos.results]);
+      },
+      (failure: unknown) => {
+        if (!signal.aborted) setError(requestErrorMessage(failure));
+      },
+    );
+    return () => controller.abort();
+  }, [subjectId, materialAllowed]);
+
+  return { topics, setTopics, materials: materialAllowed ? materials : null, error };
 }
 
 /**
  * Records the session of a slot that already started, or corrects one within 48 hours
  * (T-05.16, RF-052). Recording marks every reservation of the slot; attendance is final
- * afterwards, so editing shows it without letting it change (RN-006.8).
+ * afterwards, so editing shows it without letting it change (RN-006.8). While the
+ * administration keeps the material disabled, the material picker is hidden and the request
+ * leaves `material_ids` out, so a correction keeps the links already stored.
  */
 export default function SessionForm({ mode, onSaved, onBusyChange }: SessionFormProps) {
   const slot = slotOf(mode);
   const editing = mode.kind === "edit" ? mode.session : null;
-  const catalog = useSubjectCatalog(slot.subject.id);
+  const materialAllowed = useMaterialAccess() === "allowed";
+  const reportMaterialDisabled = useReportMaterialDisabled();
+  const catalog = useSubjectCatalog(slot.subject.id, materialAllowed);
 
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>(() =>
     mode.kind === "record"
@@ -172,7 +192,7 @@ export default function SessionForm({ mode, onSaved, onBusyChange }: SessionForm
           attendance: marks[reservation.id] ?? "ATTENDED",
         })),
         topic_ids: topicIds,
-        material_ids: materialIds,
+        ...(materialAllowed ? { material_ids: materialIds } : {}),
         notes,
         ...(duration.trim() ? { duration_minutes: Number(duration) } : {}),
       });
@@ -180,7 +200,7 @@ export default function SessionForm({ mode, onSaved, onBusyChange }: SessionForm
     }
     await updateSession(mode.session.id, {
       topic_ids: topicIds,
-      material_ids: materialIds,
+      ...(materialAllowed ? { material_ids: materialIds } : {}),
       notes,
       duration_minutes: Number(duration),
     });
@@ -200,6 +220,8 @@ export default function SessionForm({ mode, onSaved, onBusyChange }: SessionForm
     try {
       onSaved(await save());
     } catch (error) {
+      // The module was disabled meanwhile: the picker hides and the next try goes without it.
+      reportMaterialDisabled(error);
       const { byField, message } = formErrors(error, FIELDS);
       setErrors(byField);
       setFormError(message);

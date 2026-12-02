@@ -3,6 +3,7 @@
 import Alert from "@/components/ui/alert";
 import Button from "@/components/ui/button";
 import Icon from "@/components/ui/icon";
+import MaterialGate from "@/features/materials/components/material-gate";
 import MaterialLibrary from "@/features/materials/components/material-library";
 import { useUploadableSubjects } from "@/features/materials/components/material-subjects";
 import type { TeachingCourse } from "@/lib/teaching";
@@ -19,19 +20,32 @@ import {
   WorkspaceFigures,
 } from "./workspace-panels";
 
-/**
- * Everything about one of the teacher's courses on one screen: indicators, frequent
- * difficulties, monitors, students, the subject's material library and sessions. Container;
- * remount it per course.
- */
-export default function CourseWorkspace({ course }: { course: TeachingCourse }) {
-  const { overview, error, loading, retry } = useCourseOverview(course.id);
+/** The library of the course's subject, with uploads when the teacher may publish there. */
+function CourseMaterial({ course }: { course: TeachingCourse }) {
   // Same rule as the material page: only the subject's teachers in the current term publish.
   // Until that answer arrives (or if it fails) the library stays readable, just without uploads.
   const { state: uploadable } = useUploadableSubjects();
   const canUpload =
     uploadable.status === "ready" &&
     uploadable.subjects.some((subject) => subject.id === course.subject.id);
+
+  return (
+    <MaterialLibrary
+      subject={{ id: course.subject.id, code: course.subject.code, name: course.subject.name }}
+      canUpload={canUpload}
+      audience={canUpload ? "uploader" : "student"}
+    />
+  );
+}
+
+/**
+ * Everything about one of the teacher's courses on one screen: indicators, frequent
+ * difficulties, monitors, students, the subject's material library and sessions. A notice
+ * replaces the library while the administration keeps the material disabled. Container;
+ * remount it per course.
+ */
+export default function CourseWorkspace({ course }: { course: TeachingCourse }) {
+  const { overview, error, loading, retry } = useCourseOverview(course.id);
 
   return (
     <>
@@ -79,11 +93,9 @@ export default function CourseWorkspace({ course }: { course: TeachingCourse }) 
       </div>
 
       <section className={styles.material} aria-label="Material de la materia">
-        <MaterialLibrary
-          subject={{ id: course.subject.id, code: course.subject.code, name: course.subject.name }}
-          canUpload={canUpload}
-          audience={canUpload ? "uploader" : "student"}
-        />
+        <MaterialGate>
+          <CourseMaterial course={course} />
+        </MaterialGate>
       </section>
 
       <div className={styles.sessions}>

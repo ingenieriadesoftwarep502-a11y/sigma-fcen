@@ -2,12 +2,13 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionProvider } from "@/features/auth/session/session-provider";
+import { MaterialSwitchProvider } from "@/features/materials/material-switch";
 import SubjectWorkspace from "@/features/teaching/components/subject-workspace";
 import { ApiError } from "@/lib/api-client";
 import { getCurrentUser } from "@/lib/auth";
 import { getCurrentTerm, listAllTerms } from "@/lib/catalog";
 import { getMonitorRating, type MonitorRating } from "@/lib/evaluations";
-import { listMaterials, listUploadableSubjects } from "@/lib/materials";
+import { getMaterialSettings, listMaterials, listUploadableSubjects } from "@/lib/materials";
 import {
   listCourseMonitors,
   listCourseSessions,
@@ -52,6 +53,7 @@ vi.mock("@/lib/materials", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/materials")>()),
   listMaterials: vi.fn(),
   listUploadableSubjects: vi.fn(),
+  getMaterialSettings: vi.fn(),
 }));
 vi.mock("@/lib/teaching", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/teaching")>()),
@@ -81,7 +83,7 @@ const uploadableMock = vi.mocked(listUploadableSubjects);
 /** The teacher may publish into Cálculo (subject 1) in the current term. */
 const CALCULO_UPLOADABLE = { ...UPLOADABLE, id: 1, name: "Cálculo Diferencial", roles: ["TEACHER"] };
 
-function renderWorkspace() {
+function renderWorkspace({ materialEnabled }: { materialEnabled?: boolean } = {}) {
   vi.mocked(getCurrentUser).mockResolvedValue({
     id: USER_ID,
     email: "laura.rojas@unal.edu.co",
@@ -89,9 +91,20 @@ function renderWorkspace() {
     last_name: "Rojas",
     roles: ["TEACHER"],
   });
+  if (materialEnabled === undefined) {
+    render(
+      <SessionProvider>
+        <SubjectWorkspace />
+      </SessionProvider>,
+    );
+    return;
+  }
+  vi.mocked(getMaterialSettings).mockResolvedValue({ enabled: materialEnabled, updated_at: null });
   render(
     <SessionProvider>
-      <SubjectWorkspace />
+      <MaterialSwitchProvider>
+        <SubjectWorkspace />
+      </MaterialSwitchProvider>
     </SessionProvider>,
   );
 }
@@ -242,6 +255,29 @@ describe("SubjectWorkspace", () => {
     expect(within(students).getAllByRole("listitem")).toHaveLength(2);
     expect(students).toHaveTextContent("Ana Pérez");
     expect(students).toHaveTextContent("1 sesión");
+  });
+
+  it("replaces the material library with a notice while the module is disabled", async () => {
+    renderWorkspace({ materialEnabled: false });
+
+    const material = await screen.findByRole("region", { name: "Material de la materia" });
+    expect(
+      await within(material).findByText("El material está deshabilitado por la administración."),
+    ).toBeInTheDocument();
+    expect(within(material).queryByRole("tab", { name: /Documentos/ })).toBeNull();
+    expect(materialsMock).not.toHaveBeenCalled();
+    expect(uploadableMock).not.toHaveBeenCalled();
+    // The rest of the workspace stays.
+    expect(screen.getByRole("region", { name: "Indicadores de la materia" })).toBeInTheDocument();
+  });
+
+  it("keeps the material library when the module is enabled", async () => {
+    renderWorkspace({ materialEnabled: true });
+
+    const material = await screen.findByRole("region", { name: "Material de la materia" });
+    expect(
+      await within(material).findByRole("tab", { name: "Documentos · 2" }),
+    ).toBeInTheDocument();
   });
 
   it("holds the subject's whole material library, without leaving the page", async () => {

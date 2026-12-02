@@ -6,9 +6,12 @@
  * ADR-012: any document is accepted except executables, up to 20 MB; videos are never
  * uploaded, they are YouTube links played inside the page. The server checks everything again:
  * the checks here only spare the person a useless upload.
+ *
+ * Administrators can turn the whole module off; then the API refuses everyone else with a 403
+ * of type `material_disabled`, and the interface shows a notice instead of the material.
  */
 
-import { apiDownload, apiRequest, queryString } from "@/lib/api-client";
+import { ApiError, apiDownload, apiRequest, queryString } from "@/lib/api-client";
 import { saveFile } from "@/lib/download";
 import type { components } from "@/types/api";
 
@@ -18,6 +21,11 @@ export type Material = Schemas["Material"];
 export type MaterialKind = Schemas["MaterialKindEnum"];
 export type MaterialPage = Schemas["PaginatedMaterialList"];
 export type UploadableSubject = Schemas["UploadableSubject"];
+export type MaterialSettings = Schemas["MaterialSettings"];
+
+/** The problem `type` of the API's refusal while the module is disabled. */
+export const MATERIAL_DISABLED_TYPE = "material_disabled";
+export const MATERIAL_DISABLED_MESSAGE = "El material está deshabilitado por la administración.";
 
 /** ADR-012, item 4. */
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -102,6 +110,32 @@ export async function downloadMaterial(material: Material): Promise<void> {
     timeoutMs: UPLOAD_TIMEOUT_MS,
   });
   saveFile(blob, filename ?? material.file_name ?? "material");
+}
+
+// --- Global switch ---------------------------------------------------------------------
+
+/** Whether the material module is on; anyone signed in may ask. */
+export function getMaterialSettings(signal?: AbortSignal): Promise<MaterialSettings> {
+  return apiRequest<MaterialSettings>("/materials/settings/", { signal });
+}
+
+/** Administrators only: turns the material module on or off for everyone else. */
+export function setMaterialEnabled(enabled: boolean): Promise<MaterialSettings> {
+  return apiRequest<MaterialSettings>("/materials/settings/", {
+    method: "PUT",
+    body: { enabled },
+  });
+}
+
+/** Whether the API refused because an administrator turned the material module off. */
+export function isMaterialDisabled(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 403) return false;
+  const body = error.body;
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    (body as { type?: unknown }).type === MATERIAL_DISABLED_TYPE
+  );
 }
 
 // --- Files ---------------------------------------------------------------------------------
