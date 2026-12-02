@@ -1,19 +1,8 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import RequireSession from "@/features/auth/session/require-session";
-import TeachingPanel from "@/features/teaching/components/teaching-panel";
+import { workspaceRedirectPath } from "@/features/teaching/workspace-link";
 
-export const metadata: Metadata = { title: "Seguimiento · SIGMA-FCEN" };
-
-/** Teachers only: anyone else is sent home. The API enforces the role too (RN-009.1). */
-export default function TeachingPage() {
-  return (
-    <RequireSession roles={["TEACHER"]}>
-      {/* The term and course are read from the URL, which is only known in the browser. */}
-      <Suspense fallback={null}>
-        <TeachingPanel />
-      </Suspense>
-    </RequireSession>
-  );
+/** The follow-up now lives in the teacher's subject workspace; saved links land there. */
+export default async function TeachingPage({ searchParams }: PageProps<"/seguimiento">) {
+  redirect(workspaceRedirectPath(await searchParams));
 }

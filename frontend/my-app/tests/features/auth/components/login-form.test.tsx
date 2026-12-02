@@ -8,7 +8,10 @@ import { login } from "@/lib/auth";
 const replace = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
-vi.mock("@/lib/auth", () => ({ login: vi.fn() }));
+vi.mock("@/lib/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth")>()),
+  login: vi.fn(),
+}));
 
 const loginMock = vi.mocked(login);
 
@@ -61,6 +64,22 @@ describe("LoginForm (T-01.14)", () => {
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/inicio"));
     expect(loginMock).toHaveBeenCalledWith("ana.perez@unal.edu.co", "Str0ng-Passw0rd!");
+  });
+
+  it("takes a teacher straight to the workspace of their subject", async () => {
+    loginMock.mockResolvedValue({
+      id: "2",
+      email: "laura.rojas@unal.edu.co",
+      first_name: "Laura",
+      last_name: "Rojas",
+      roles: ["TEACHER"],
+    });
+    fill(/correo institucional/i, "laura.rojas@unal.edu.co");
+    fill(/contraseña/i, "Str0ng-Passw0rd!");
+
+    submit();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/mi-materia"));
   });
 
   it("shows the API message when the credentials are rejected", async () => {

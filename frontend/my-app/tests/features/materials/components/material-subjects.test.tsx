@@ -1,13 +1,20 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SessionProvider } from "@/features/auth/session/session-provider";
 import MaterialSubjects from "@/features/materials/components/material-subjects";
 import MaterialWorkspace from "@/features/materials/components/material-workspace";
+import { getCurrentUser } from "@/lib/auth";
 import { listMaterials, listUploadableSubjects } from "@/lib/materials";
 
 import { pageOf } from "../../availability/fixtures";
 import { UPLOADABLE } from "../fixtures";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock("@/lib/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth")>()),
+  getCurrentUser: vi.fn(),
+}));
 vi.mock("@/lib/materials", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/materials")>()),
   listUploadableSubjects: vi.fn(),
@@ -15,6 +22,22 @@ vi.mock("@/lib/materials", async (importOriginal) => ({
 }));
 
 const subjectsMock = vi.mocked(listUploadableSubjects);
+
+/** The workspace's back link depends on the signed-in person's roles. */
+function renderWorkspace(subjectId: number) {
+  vi.mocked(getCurrentUser).mockResolvedValue({
+    id: "m-1",
+    email: "sofia.diaz@unal.edu.co",
+    first_name: "Sofía",
+    last_name: "Díaz",
+    roles: ["MONITOR"],
+  });
+  render(
+    <SessionProvider>
+      <MaterialWorkspace subjectId={subjectId} />
+    </SessionProvider>,
+  );
+}
 
 describe("MaterialSubjects (FASE-07)", () => {
   afterEach(() => {
@@ -62,7 +85,7 @@ describe("MaterialWorkspace (FASE-07)", () => {
 
   it("names the subject and offers the uploads into it", async () => {
     subjectsMock.mockResolvedValue([UPLOADABLE]);
-    render(<MaterialWorkspace subjectId={1} />);
+    renderWorkspace(1);
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Cálculo diferencial" }),
@@ -74,7 +97,7 @@ describe("MaterialWorkspace (FASE-07)", () => {
 
   it("refuses a subject the person does not monitor nor teach", async () => {
     subjectsMock.mockResolvedValue([UPLOADABLE]);
-    render(<MaterialWorkspace subjectId={9} />);
+    renderWorkspace(9);
 
     expect(
       await screen.findByText("No puedes subir material a esta asignatura."),
