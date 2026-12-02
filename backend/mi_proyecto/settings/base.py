@@ -54,6 +54,8 @@ MIDDLEWARE = [
     # CorsMiddleware must run before any middleware that can build a response.
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Serves collected static files (admin, Swagger UI) straight from the app server.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -209,7 +211,10 @@ EMAIL_PORT = env.int("EMAIL_PORT", default=465)
 EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=True)
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
 EMAIL_HOST_USER = env.str("EMAIL_HOST_USER", default="resend")
-EMAIL_HOST_PASSWORD = env.str("RESEND_API_KEY", default="")
+# Any SMTP relay (Gmail, Resend…): EMAIL_HOST_PASSWORD, or RESEND_API_KEY for older .env files.
+EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", default="") or env.str(
+    "RESEND_API_KEY", default=""
+)
 # Resend only accepts senders on a verified domain.
 DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="SIGMA-FCEN <notificaciones@localhost>")
 # Seconds; a slow relay must not hold a worker for long.
@@ -240,3 +245,5 @@ USE_TZ = True
 # --- Static files -------------------------------------------------------------------------
 
 STATIC_URL = "static/"
+# `collectstatic` gathers them here at start-up; WhiteNoise serves them (FASE-10).
+STATIC_ROOT = BASE_DIR / "staticfiles"

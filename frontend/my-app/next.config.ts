@@ -27,10 +27,28 @@ export function publicEnvFrom(
   return publicEnv;
 }
 
+/**
+ * Production (ADR-014): Vercel forwards /api to the Railway backend, so the browser sees one
+ * site and the HttpOnly session cookies are first-party in every browser. Django routes end in
+ * a slash; the first rule keeps it, the second covers paths without one. `API_PROXY_TARGET`
+ * is the backend origin, e.g. https://sigma-api.up.railway.app; unset in local development.
+ */
+export function apiRewrites(target: string | undefined): { source: string; destination: string }[] {
+  const origin = target?.trim().replace(/\/+$/, "");
+  if (!origin) return [];
+  return [
+    { source: "/api/:path*/", destination: `${origin}/api/:path*/` },
+    { source: "/api/:path*", destination: `${origin}/api/:path*` },
+  ];
+}
+
 const rootEnvContent = existsSync(ROOT_ENV_FILE) ? readFileSync(ROOT_ENV_FILE, "utf8") : "";
 
 const nextConfig: NextConfig = {
   env: publicEnvFrom(rootEnvContent, process.env),
+  // Next.js would answer /api/v1/auth/login/ with a 308 to the slash-less path, breaking POSTs.
+  skipTrailingSlashRedirect: true,
+  rewrites: async () => apiRewrites(process.env.API_PROXY_TARGET),
 };
 
 export default nextConfig;
