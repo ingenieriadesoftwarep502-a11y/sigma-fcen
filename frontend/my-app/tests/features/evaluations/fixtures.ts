@@ -8,7 +8,6 @@ export function evaluation(overrides: Partial<Evaluation> = {}): Evaluation {
     session_id: "t-1",
     slot: startedSlot(26),
     rating: 5,
-    comment: "Muy clara.",
     created_at: new Date().toISOString(),
     ...overrides,
   };
@@ -18,7 +17,6 @@ export function summary(overrides: Partial<EvaluationSummary> = {}): EvaluationS
   return {
     id: "e-1",
     rating: 4,
-    comment: "Muy clara.",
     created_at: new Date().toISOString(),
     ...overrides,
   };

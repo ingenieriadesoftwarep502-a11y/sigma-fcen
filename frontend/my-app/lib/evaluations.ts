@@ -1,11 +1,10 @@
 /**
  * Evaluation endpoints (FASE-06, HU-07): a student rates, once, a session they attended
- * (COMPLETED), from 1 to 5 with an optional comment; anyone signed in reads a monitor's
- * average, published only from the 2nd evaluation (confirmed 2026-11-10).
+ * (COMPLETED), from 1 to 5; anyone signed in reads a monitor's average, published only from
+ * the 2nd evaluation (confirmed 2026-11-10). Since 2026-12-01 there is no free-text comment.
  *
  * RF-062: evaluations are anonymous to the monitor. The rating is an aggregate and no
- * response names the author of an individual evaluation; the comment is not shown to the
- * monitor either.
+ * response names the author of an individual evaluation.
  *
  * Errors follow SAD §6.3: 400 rating out of the scale or a missed session (NO_SHOW), 403 a
  * session the student did not attend, 409 already evaluated.
@@ -27,20 +26,13 @@ export type MonitorRating = Schemas["MonitorRating"];
 export const RATING_MIN = 1;
 export const RATING_MAX = 5;
 export const RATINGS: readonly number[] = [1, 2, 3, 4, 5];
-export const MAX_COMMENT_LENGTH = 500;
 
 const DECIMAL = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
 
-/** A blank comment is left out; the API stores it as empty. */
 export function submitEvaluation(data: EvaluationCreate): Promise<Evaluation> {
-  const comment = data.comment?.trim();
   return apiRequest<Evaluation>("/evaluations/", {
     method: "POST",
-    body: {
-      session_id: data.session_id,
-      rating: data.rating,
-      ...(comment ? { comment } : {}),
-    },
+    body: { session_id: data.session_id, rating: data.rating },
   });
 }
 

@@ -35,7 +35,6 @@ export default function HistoryEvaluation({
     return (
       <div className={styles.given}>
         <span className={styles.givenRating}>{`Tu evaluación: ${ratingLabel(given.rating)}`}</span>
-        {given.comment && <span className={styles.givenComment}>{given.comment}</span>}
       </div>
     );
   }
@@ -48,7 +47,6 @@ export default function HistoryEvaluation({
           onEvaluated({
             id: evaluation.id,
             rating: evaluation.rating,
-            comment: evaluation.comment,
             created_at: evaluation.created_at,
           })
         }

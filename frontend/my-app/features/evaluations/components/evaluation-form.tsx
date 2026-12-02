@@ -7,7 +7,6 @@ import Button from "@/components/ui/button";
 import { ApiError, formErrors } from "@/lib/api-client";
 import {
   type Evaluation,
-  MAX_COMMENT_LENGTH,
   RATING_MAX,
   RATING_MIN,
   RATINGS,
@@ -17,7 +16,7 @@ import {
 
 import styles from "./evaluations.module.css";
 
-const FIELDS = ["session_id", "rating", "comment"] as const;
+const FIELDS = ["session_id", "rating"] as const;
 type Field = (typeof FIELDS)[number];
 type Errors = Partial<Record<Field, string[]>>;
 
@@ -32,8 +31,8 @@ type EvaluationFormProps = {
 };
 
 /**
- * Rates a session the student attended, once (T-06.11, HU-07): a 1-to-5 scale and an
- * optional comment. The monitor never sees who rated them (RF-062).
+ * Rates a session the student attended, once (T-06.11, HU-07): a 1-to-5 scale, nothing else.
+ * The monitor never sees who rated them (RF-062).
  */
 export default function EvaluationForm({
   sessionId,
@@ -43,7 +42,6 @@ export default function EvaluationForm({
 }: EvaluationFormProps) {
   const id = useId();
   const [rating, setRating] = useState<number | null>(null);
-  const [comment, setComment] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -59,7 +57,7 @@ export default function EvaluationForm({
     setErrors({});
     setSubmitting(true);
     try {
-      onSaved(await submitEvaluation({ session_id: sessionId, rating, comment }));
+      onSaved(await submitEvaluation({ session_id: sessionId, rating }));
     } catch (error) {
       setSubmitting(false);
       if (error instanceof ApiError && error.status === 409) {
@@ -107,24 +105,7 @@ export default function EvaluationForm({
         <FieldErrors id={`${id}-rating-errors`} messages={errors.rating} />
       </div>
 
-      <div className={styles.textArea}>
-        <label htmlFor={`${id}-comment`} className={styles.legend}>
-          Comentario (opcional)
-        </label>
-        <textarea
-          id={`${id}-comment`}
-          rows={3}
-          maxLength={MAX_COMMENT_LENGTH}
-          className={styles.comment}
-          value={comment}
-          aria-describedby={`${id}-comment-hint`}
-          onChange={(event) => setComment(event.target.value)}
-        />
-        <p id={`${id}-comment-hint`} className={styles.hint}>
-          Tu evaluación es anónima: tu monitor no ve quién lo calificó ni tu comentario.
-        </p>
-        <FieldErrors id={`${id}-comment-errors`} messages={errors.comment} />
-      </div>
+      <p className={styles.hint}>Tu evaluación es anónima: tu monitor no ve quién lo calificó.</p>
 
       <div className={styles.actions}>
         <Button type="submit" size="sm" softDisabled={submitting}>

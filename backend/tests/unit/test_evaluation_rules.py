@@ -3,11 +3,9 @@
 import pytest
 
 from apps.evaluations.domain.rules import (
-    MAX_COMMENT_LENGTH,
     RATING_MAX,
     RATING_MIN,
     EvaluationRuleError,
-    clean_comment,
     ensure_attended,
     ensure_rating,
     published_average,
@@ -33,24 +31,6 @@ def test_t_06_2_ratings_outside_the_scale_are_rejected(rating: int) -> None:
 
     assert exc.value.field == "rating"
     assert exc.value.message == "La calificación debe ser un número entero entre 1 y 5."
-
-
-# --- Comment ---------------------------------------------------------------------------------
-
-
-def test_comment_is_optional_and_trimmed() -> None:
-    assert clean_comment(None) == ""
-    assert clean_comment("   ") == ""
-    assert clean_comment("  Muy clara.  ") == "Muy clara."
-
-
-def test_comment_longer_than_the_limit_is_rejected() -> None:
-    assert clean_comment("a" * MAX_COMMENT_LENGTH) == "a" * MAX_COMMENT_LENGTH
-
-    with pytest.raises(EvaluationRuleError) as exc:
-        clean_comment("a" * (MAX_COMMENT_LENGTH + 1))
-
-    assert exc.value.field == "comment"
 
 
 # --- T-06.3, T-06.6 · only attended sessions (RN-007.1, RN-007.3) -------------------------------

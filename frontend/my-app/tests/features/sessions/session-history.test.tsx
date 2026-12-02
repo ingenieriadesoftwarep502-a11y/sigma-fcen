@@ -23,7 +23,7 @@ describe("SessionHistory (T-05.17, HU-12)", () => {
   beforeEach(() => {
     vi.mocked(listHistory).mockResolvedValue(pageOf([historyItem()]));
     vi.mocked(countPendingEvaluations).mockResolvedValue(0);
-    vi.mocked(submitEvaluation).mockResolvedValue(evaluation({ rating: 4, comment: "" }));
+    vi.mocked(submitEvaluation).mockResolvedValue(evaluation({ rating: 4 }));
   });
 
   afterEach(() => {
@@ -83,13 +83,12 @@ describe("SessionHistory (T-05.17, HU-12)", () => {
 
   it("shows the student's own evaluation once given", async () => {
     vi.mocked(listHistory).mockResolvedValue(
-      pageOf([historyItem({ evaluation: summary({ rating: 4, comment: "Muy clara." }) })]),
+      pageOf([historyItem({ evaluation: summary({ rating: 4 }) })]),
     );
     render(<SessionHistory />);
 
     const item = await screen.findByRole("listitem");
     expect(item).toHaveTextContent("Tu evaluación: 4 de 5");
-    expect(item).toHaveTextContent("Muy clara.");
     expect(within(item).queryByRole("button", { name: /Evaluar/ })).not.toBeInTheDocument();
   });
 
@@ -111,7 +110,7 @@ describe("SessionHistory (T-05.17, HU-12)", () => {
     fireEvent.click(within(item).getByRole("button", { name: "Enviar evaluación" }));
 
     expect(await within(item).findByText("Tu evaluación: 4 de 5")).toBeInTheDocument();
-    expect(submitEvaluation).toHaveBeenCalledWith({ session_id: "t-1", rating: 4, comment: "" });
+    expect(submitEvaluation).toHaveBeenCalledWith({ session_id: "t-1", rating: 4 });
     expect(screen.getByRole("status")).toHaveTextContent("Gracias por evaluar la monitoría.");
   });
 

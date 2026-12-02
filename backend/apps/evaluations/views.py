@@ -63,7 +63,6 @@ class EvaluationCreateView(ProblemDetailsMixin, APIView):
                 student=_user(request),
                 session=data["session_id"],
                 rating=data["rating"],
-                comment=data.get("comment"),
             )
         except EvaluationRuleError as error:
             raise serializers.ValidationError({error.field: [error.message]}) from error
