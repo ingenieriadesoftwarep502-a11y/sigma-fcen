@@ -59,6 +59,8 @@ export function materialSubjectPath(id: number): string {
 export const CATALOG_ADMIN_PATH = "/admin/catalogo";
 /** Platform settings, such as the study material switch, for the ADMIN role only. */
 export const SETTINGS_ADMIN_PATH = "/admin/configuracion";
+/** Administrative metrics, for the ADMIN role only (FASE-09). */
+export const METRICS_ADMIN_PATH = "/admin/metricas";
 
 /** Every role, in the order the interface lists them, with its Spanish label. */
 export const ROLE_CODES: readonly RoleCode[] = ["STUDENT", "MONITOR", "TEACHER", "ADMIN"];

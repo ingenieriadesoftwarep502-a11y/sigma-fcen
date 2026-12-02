@@ -5,8 +5,8 @@
 | Sprints | 7 y 8 (semanas 15–18) |
 | Historias | HU-10 Panel de métricas administrativas (13 pts) |
 | Puntos | 13 — **la historia más grande del backlog** |
-| Estado | **Bloqueada** |
-| ADR bloqueantes | ADR-013 |
+| Estado | **Implementada** — pendiente CI, PR y revisión |
+| ADR bloqueantes | Ninguno (ADR-013 confirmado el 2026-12-02) |
 | Requisitos | RF-090 a RF-092 |
 
 ---
@@ -21,8 +21,8 @@ Que el administrador disponga de indicadores confiables para optimizar la distri
 
 ## 2. Gate de entrada
 
-- [ ] FASE-04, FASE-05 y FASE-06 cerradas — sin datos reales no hay métricas
-- [ ] **ADR-013 cerrado con las seis fórmulas explícitas y las dudas de la columna derecha resueltas**
+- [x] FASE-04, FASE-05 y FASE-06 completas — sin datos reales no hay métricas
+- [x] **ADR-013 cerrado con las seis fórmulas explícitas y las dudas de la columna derecha resueltas** (2026-12-02)
 
 > Un número en un panel administrativo que nadie puede defender es peor que no tener panel. Si "monitorías realizadas" incluye o no las inasistencias cambia el resultado y las decisiones de asignación de recursos. Por eso ADR-013 bloquea de forma absoluta.
 
@@ -61,16 +61,17 @@ Cada incremento se entrega funcionando en el panel. Nada de "tres sprints constr
 
 ---
 
-## 5. Contratos propuestos · `[PROPUESTA]`
+## 5. Contratos · `[CONFIRMADO]` 2026-12-02
 
-| Método | Ruta | Rol | Incremento |
+Todos de solo lectura y solo para administrador. Las fórmulas están en ADR-013 y en el bloque «¿Cómo se calcula cada cifra?» del panel (`/admin/metricas`).
+
+| Método | Ruta | Parámetros | Respuesta |
 |---|---|---|---|
-| `GET` | `/api/v1/analytics/dashboard/?date_from=&date_to=&subject=` | admin | 9.A |
-| `GET` | `/api/v1/analytics/sessions-count/` | admin | 9.A |
-| `GET` | `/api/v1/analytics/demand-by-subject/` | admin | 9.B |
-| `GET` | `/api/v1/analytics/peak-hours/` | admin | 9.B |
-| `GET` | `/api/v1/analytics/monitor-ratings/` | admin | 9.C |
-| `GET` | `/api/v1/analytics/program-compliance/` | admin | 9.C |
+| `GET` | `/api/v1/analytics/dashboard/` | `term`, `subject`, `date_from`, `date_to` | Período y avance, M1 sesiones, M2 estudiantes, M3 desglose de reservas y demanda por asignatura, M4 horarios, M5 valoración, M6 totales de horas |
+| `GET` | `/api/v1/analytics/compliance/` | `term`, `subject`, `status` | Una fila por asignación: horas comprometidas, cumplidas, faltantes, esperadas a hoy, programadas, % y estado; sesiones, estudiantes, franjas por registrar y valoración |
+| `GET` | `/api/v1/analytics/export/` | los de `dashboard/` | `.xlsx` con las hojas Resumen, Cumplimiento, Demanda por asignatura y Horarios (RF-092) |
+
+Sin `term` se usa el período actual. Las fechas son días completos en hora de Bogotá y no afectan al cumplimiento, que siempre cubre el período completo (RN-010.5).
 
 ---
 
@@ -130,14 +131,14 @@ ruff check . && mypy .
 
 ## 9. Definition of Done
 
-- [ ] ADR-013 cerrado con las seis fórmulas y sus dudas resueltas.
-- [ ] Cada métrica tiene una prueba con datos conocidos y resultado calculado a mano.
-- [ ] Los 5 criterios de aceptación con prueba automatizada.
-- [ ] Un período vacío devuelve ceros, nunca error ni nulos.
-- [ ] Endpoints de solo lectura y restringidos a administrador, con prueba de `403`.
-- [ ] Agregaciones en base de datos; número de consultas del panel medido y acotado.
-- [ ] Las fórmulas implementadas están documentadas en el propio panel o en el TRD, de modo que cualquiera pueda auditarlas.
-- [ ] Esquema OpenAPI y tipos del frontend actualizados.
+- [x] ADR-013 cerrado con las seis fórmulas y sus dudas resueltas.
+- [x] Cada métrica tiene una prueba con datos conocidos y resultado calculado a mano.
+- [x] Los 5 criterios de aceptación con prueba automatizada.
+- [x] Un período vacío devuelve ceros, nunca error ni nulos.
+- [x] Endpoints de solo lectura y restringidos a administrador, con prueba de `403`.
+- [x] Agregaciones en base de datos; número de consultas del panel medido y acotado.
+- [x] Las fórmulas implementadas están documentadas en el propio panel o en el TRD, de modo que cualquiera pueda auditarlas.
+- [x] Esquema OpenAPI y tipos del frontend actualizados.
 - [ ] CI en verde; PRs aprobadas.
 
 ---

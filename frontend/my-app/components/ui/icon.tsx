@@ -34,6 +34,7 @@ const PATHS = {
   play: "M8 5.5v13l10.5-6.5z",
   external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
+  chart: "M4 20h16M7 16v-4M12 16V6M17 16v-7",
 } as const;
 
 export type IconName = keyof typeof PATHS;

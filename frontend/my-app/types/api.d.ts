@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/api/v1/analytics/compliance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description M6: committed, fulfilled and remaining hours of every monitor, lowest first. */
+        get: operations["analytics_compliance_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/dashboard/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CA-HU10-1 to CA-HU10-3: the six metrics of ADR-013 for a term, subject and dates. */
+        get: operations["analytics_dashboard_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description RF-092: the panel as an .xlsx workbook with one sheet per block. */
+        get: operations["analytics_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf/": {
         parameters: {
             query?: never;
@@ -1185,6 +1236,25 @@ export interface components {
         CsrfToken: {
             csrfToken: string;
         };
+        Dashboard: {
+            readonly term: components["schemas"]["TermProgress"] | null;
+            readonly subject: components["schemas"]["SubjectReference"] | null;
+            /** Format: date */
+            date_from: string | null;
+            /** Format: date */
+            date_to: string | null;
+            sessions: components["schemas"]["SessionsHeld"];
+            /** @description M2. */
+            students_attended: number;
+            reservations: components["schemas"]["ReservationBreakdown"];
+            /** @description M5. */
+            rating: components["schemas"]["Rating"];
+            /** @description M6, siempre sobre el período completo. */
+            hours: components["schemas"]["HoursSummary"];
+            demand_by_subject: components["schemas"]["SubjectDemand"][];
+            /** @description M4, de mayor a menor demanda. */
+            peak_hours: components["schemas"]["PeakHour"][];
+        };
         DeactivationImpact: {
             future_reservations: number;
         };
@@ -1289,6 +1359,24 @@ export interface components {
              */
             readonly recorded_at: string;
         };
+        HoursSummary: {
+            committed: number;
+            /** Format: double */
+            fulfilled: number;
+            /**
+             * Format: double
+             * @description Suma de la brecha de cada monitor.
+             */
+            remaining: number;
+            /** Format: double */
+            expected: number;
+            /** Format: double */
+            scheduled: number;
+            /** Format: double */
+            compliance_pct: number;
+            unrecorded_slots: number;
+            monitors: components["schemas"]["MonitorStatusCount"];
+        };
         Login: {
             /** Format: email */
             email: string;
@@ -1377,6 +1465,60 @@ export interface components {
             term: string;
             committed_hours: number;
         };
+        MonitorCompliance: {
+            monitor: components["schemas"]["MonitorIdentity"];
+            subject: components["schemas"]["SubjectReference"];
+            term: string;
+            /** @description Horas comprometidas en el período. */
+            committed_hours: number;
+            /**
+             * Format: double
+             * @description Σ duración de las sesiones registradas / 60.
+             */
+            fulfilled_hours: number;
+            /**
+             * Format: double
+             * @description máx(comprometidas - cumplidas, 0).
+             */
+            remaining_hours: number;
+            /**
+             * Format: double
+             * @description comprometidas x avance del período a hoy.
+             */
+            expected_hours: number;
+            /**
+             * Format: double
+             * @description Horas de franjas futuras no canceladas.
+             */
+            scheduled_hours: number;
+            /**
+             * Format: double
+             * @description cumplidas / comprometidas x 100.
+             */
+            compliance_pct: number;
+            status: components["schemas"]["MonitorComplianceStatusEnum"];
+            /** @description Sesiones registradas. */
+            session_count: number;
+            /** @description Estudiantes distintos que asistieron. */
+            students_attended: number;
+            /** @description Franjas terminadas con reservas confirmadas y sin sesión registrada. */
+            unrecorded_slots: number;
+            rating: components["schemas"]["Rating"];
+        };
+        /**
+         * @description * `COMPLETED` - COMPLETED
+         *     * `ON_TRACK` - ON_TRACK
+         *     * `BEHIND` - BEHIND
+         * @enum {string}
+         */
+        MonitorComplianceStatusEnum: "COMPLETED" | "ON_TRACK" | "BEHIND";
+        MonitorIdentity: {
+            /** Format: uuid */
+            id: string;
+            readonly full_name: string;
+            /** Format: email */
+            email: string;
+        };
         MonitorOwnAssignment: {
             readonly id: number;
             readonly subject: components["schemas"]["SubjectSummary"];
@@ -1414,6 +1556,12 @@ export interface components {
             /** Format: uuid */
             id: string;
             readonly full_name: string;
+        };
+        MonitorStatusCount: {
+            total: number;
+            completed: number;
+            on_track: number;
+            behind: number;
         };
         PaginatedAcademicTermList: {
             /** @example 123 */
@@ -1784,6 +1932,24 @@ export interface components {
             last_name?: string;
             is_active?: boolean;
         };
+        PeakHour: {
+            /** @description 0 = lunes … 6 = domingo (hora de Bogotá). */
+            weekday: number;
+            /** @description Hora local de inicio de la franja, 0-23. */
+            hour: number;
+            demand: number;
+        };
+        Rating: {
+            /**
+             * Format: double
+             * @description Promedio 1-5 con 2 decimales; null = sin datos suficientes (< 2 evaluaciones).
+             */
+            average: number | null;
+            /** @description Evaluaciones recibidas. */
+            count: number;
+            /** @description Hay evaluaciones suficientes para publicar. */
+            sufficient: boolean;
+        };
         Register: {
             /** Format: email */
             email: string;
@@ -1812,6 +1978,20 @@ export interface components {
             readonly cancelled_by: components["schemas"]["MonitorReference"] | null;
             /** Justificación */
             readonly cancellation_reason: string;
+        };
+        ReservationBreakdown: {
+            /** @description M3: reservas no canceladas. */
+            demand: number;
+            confirmed: number;
+            completed: number;
+            no_show: number;
+            /** @description Informativo: no suma a la demanda. */
+            cancelled: number;
+            /**
+             * Format: double
+             * @description completed / (completed + no_show) x 100.
+             */
+            attendance_rate: number;
         };
         ReservationCancel: {
             /** @description Justificación; obligatoria si cancela el monitor o un administrador. */
@@ -1895,6 +2075,14 @@ export interface components {
             readonly title: string;
             readonly kind: components["schemas"]["MaterialKindEnum"];
         };
+        SessionsHeld: {
+            /** @description M1: sesiones registradas. */
+            total: number;
+            /** @description Con al menos un estudiante presente. */
+            with_attendance: number;
+            /** @description Solo con inasistencias. */
+            only_no_show: number;
+        };
         /** @description Fields a monitor sets on a slot; the end and the term are derived (ADR-010). */
         SlotCreate: {
             /**
@@ -1970,6 +2158,18 @@ export interface components {
             readonly department: components["schemas"]["DepartmentReference"];
             /** @description Asignaciones de monitoría de la asignatura en el período. */
             readonly monitor_count: number;
+        };
+        SubjectDemand: {
+            subject: components["schemas"]["SubjectReference"];
+            demand: number;
+            confirmed: number;
+            completed: number;
+            no_show: number;
+            cancelled: number;
+            sessions: number;
+            students_attended: number;
+            /** @description Monitores asignados en el período. */
+            monitors: number;
         };
         /** @description A monitor of a subject as students see it: no email (RNF-SEC). */
         SubjectMonitor: {
@@ -2085,6 +2285,18 @@ export interface components {
              */
             last_attended_at: string;
         };
+        TermProgress: {
+            code: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            /**
+             * Format: double
+             * @description Fracción del período transcurrida, 0 a 1.
+             */
+            progress: number;
+        };
         Topic: {
             /** Format: uuid */
             readonly id: string;
@@ -2177,6 +2389,137 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    analytics_compliance_list: {
+        parameters: {
+            query?: {
+                /**
+                 * @description COMPLETED cumplido · ON_TRACK al día · BEHIND atrasado.
+                 *
+                 *     * `COMPLETED` - COMPLETED
+                 *     * `ON_TRACK` - ON_TRACK
+                 *     * `BEHIND` - BEHIND
+                 */
+                status?: "COMPLETED" | "ON_TRACK" | "BEHIND";
+                /** @description Id de la asignatura; si se omite, todas. */
+                subject?: number;
+                /** @description Código del período; por defecto, el actual. */
+                term?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorCompliance"][];
+                };
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    analytics_dashboard_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Desde este día (hora de Bogotá), incluido. */
+                date_from?: string;
+                /** @description Hasta este día (hora de Bogotá), incluido. */
+                date_to?: string;
+                /** @description Id de la asignatura; si se omite, todas. */
+                subject?: number;
+                /** @description Código del período; por defecto, el actual. */
+                term?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    analytics_export_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Desde este día (hora de Bogotá), incluido. */
+                date_from?: string;
+                /** @description Hasta este día (hora de Bogotá), incluido. */
+                date_to?: string;
+                /** @description Id de la asignatura; si se omite, todas. */
+                subject?: number;
+                /** @description Código del período; por defecto, el actual. */
+                term?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     auth_csrf_retrieve: {
         parameters: {
             query?: never;

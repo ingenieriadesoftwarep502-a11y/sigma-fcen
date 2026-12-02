@@ -162,9 +162,9 @@ Mismo vocabulario en documentos, código, pruebas e interfaz. El detalle semánt
 
 | ID | Requisito | Prioridad | Estado | Bloqueado por |
 |---|---|---|---|---|
-| RF-090 | El administrador debe disponer de un panel con las métricas clave del programa | Media | `[PENDIENTE]` | ADR-013 |
-| RF-091 | Las métricas deben poder filtrarse por período y por asignatura | Media | `[PENDIENTE]` | ADR-013 |
-| RF-092 | El panel debe poder exportarse | Baja | `[PENDIENTE]` | falta definir el formato |
+| RF-090 | El administrador debe disponer de un panel con las métricas clave del programa | Media | `[CONFIRMADO]` 2026-12-02 (ADR-013) | — |
+| RF-091 | Las métricas deben poder filtrarse por período y por asignatura | Media | `[CONFIRMADO]` 2026-12-02 (ADR-013; también por rango de fechas) | — |
+| RF-092 | El panel debe poder exportarse | Baja | `[CONFIRMADO]` 2026-12-02 — Excel (`.xlsx`), una hoja por bloque | — |
 
 ---
 
@@ -349,15 +349,15 @@ Redacción de las historias conservada del documento base. Los criterios de acep
 
 > Como administrador de la Facultad, quiero acceder a un panel con métricas clave (número de monitorías realizadas, demanda por asignatura, horarios de mayor demanda, valoración de monitores y estudiantes atendidos), de tal manera que pueda optimizar la distribución de recursos de monitoría.
 
-**Requisitos:** RF-090 a RF-092 · **Fase:** FASE-09 · **Bloqueado por:** ADR-013
+**Requisitos:** RF-090 a RF-092 · **Fase:** FASE-09 · **Desbloqueado:** ADR-013 confirmado el 2026-12-02
 
 | ID | Criterio | Estado |
 |---|---|---|
-| CA-HU10-1 | **Dado** un rango de fechas, **cuando** consulto el panel, **entonces** obtengo las seis métricas definidas en ADR-013 | `[PENDIENTE]` ADR-013 |
-| CA-HU10-2 | **Dado** un filtro por asignatura, **cuando** lo aplico, **entonces** todas las métricas se recalculan sobre ese subconjunto | `[PENDIENTE]` ADR-013 |
-| CA-HU10-3 | **Dado** un período sin datos, **cuando** consulto, **entonces** obtengo ceros explícitos, no errores | `[PROPUESTA]` |
-| CA-HU10-4 | **Dado** un usuario no administrador, **cuando** intenta acceder, **entonces** recibe `403` | `[PROPUESTA]` |
-| CA-HU10-5 | **Dado** un monitor con menos evaluaciones que el mínimo, **cuando** se calcula su valoración, **entonces** se muestra "sin datos suficientes" | `[PENDIENTE]` ADR-013 |
+| CA-HU10-1 | **Dado** un rango de fechas, **cuando** consulto el panel, **entonces** obtengo las seis métricas definidas en ADR-013 | `[CONFIRMADO]` 2026-12-02 |
+| CA-HU10-2 | **Dado** un filtro por asignatura, **cuando** lo aplico, **entonces** todas las métricas se recalculan sobre ese subconjunto | `[CONFIRMADO]` 2026-12-02 |
+| CA-HU10-3 | **Dado** un período sin datos, **cuando** consulto, **entonces** obtengo ceros explícitos, no errores | `[CONFIRMADO]` 2026-12-02 |
+| CA-HU10-4 | **Dado** un usuario no administrador, **cuando** intenta acceder, **entonces** recibe `403` | `[CONFIRMADO]` 2026-12-02 |
+| CA-HU10-5 | **Dado** un monitor con menos evaluaciones que el mínimo, **cuando** se calcula su valoración, **entonces** se muestra "sin datos suficientes" | `[CONFIRMADO]` 2026-12-02 |
 
 > **Advertencia de planificación:** 13 puntos con una velocidad estimada de 10–12 por sprint significa que esta historia ocupa un sprint completo. Debe partirse en tres incrementos verticales, descritos en `fases/FASE-09-metricas.md`.
 
@@ -441,7 +441,7 @@ Cada requisito se conecta con su historia, su fase y su regla de negocio. Un req
 | RF-060 a RF-063 | HU-07 | FASE-06 | RN-007 | Bloqueado |
 | RF-070 a RF-073 | HU-08 | FASE-07 | RN-008 | En curso |
 | RF-080 a RF-083 | HU-09 | FASE-08 | RN-009 | En revisión |
-| RF-090 a RF-092 | HU-10 | FASE-09 | RN-010 | Bloqueado |
+| RF-090 a RF-092 | HU-10 | FASE-09 | RN-010 | En curso |
 
 ---
 
