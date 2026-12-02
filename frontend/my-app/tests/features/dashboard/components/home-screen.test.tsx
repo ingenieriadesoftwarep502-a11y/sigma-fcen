@@ -8,7 +8,8 @@ import { getCurrentUser, type RoleCode } from "@/lib/auth";
 import { getSubject } from "@/lib/catalog";
 import { getUserSummary } from "@/lib/users";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("@/lib/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth")>()),
   getCurrentUser: vi.fn(),
@@ -69,6 +70,21 @@ describe("HomeScreen", () => {
     // The dashboard asks for the summary in a passive effect, which React may flush
     // after the heading is already in the DOM (the session resolved outside act()).
     await waitFor(() => expect(getUserSummaryMock).toHaveBeenCalledTimes(1));
+  });
+
+  it("sends a teacher straight to the workspace of their subject", async () => {
+    renderFor(["TEACHER"]);
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/mi-materia"));
+    expect(screen.queryByRole("heading", { name: "Hola, Ana." })).not.toBeInTheDocument();
+    expect(getUserSummaryMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps an administrator who also teaches on the dashboard", async () => {
+    renderFor(["TEACHER", "ADMIN"]);
+
+    expect(await screen.findByRole("heading", { name: "Hola, Ana." })).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("greets everyone else without account details or admin data", async () => {

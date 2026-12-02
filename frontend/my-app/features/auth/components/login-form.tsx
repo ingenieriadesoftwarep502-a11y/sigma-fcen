@@ -8,7 +8,7 @@ import Alert from "@/components/ui/alert";
 import Button from "@/components/ui/button";
 import TextField from "@/components/ui/text-field";
 import { formErrors } from "@/lib/api-client";
-import { login } from "@/lib/auth";
+import { HOME_PATH, homePathFor, login } from "@/lib/auth";
 
 import styles from "./auth-form.module.css";
 
@@ -38,8 +38,9 @@ export default function LoginForm({ redirectTo }: LoginFormProps) {
     if (Object.keys(missing).length > 0) return;
 
     setSubmitting(true);
+    let user;
     try {
-      await login(email.trim(), password);
+      user = await login(email.trim(), password);
     } catch (error) {
       const { byField, message } = formErrors(error, FIELDS);
       setErrors(byField);
@@ -47,8 +48,9 @@ export default function LoginForm({ redirectTo }: LoginFormProps) {
       setSubmitting(false);
       return;
     }
-    // Replace, not push: going back must not return to the login form.
-    router.replace(redirectTo);
+    // Replace, not push: going back must not return to the login form. Without a requested
+    // page, each person starts where their role does (a teacher, on their subject).
+    router.replace(redirectTo === HOME_PATH ? homePathFor(user.roles) : redirectTo);
   }
 
   return (

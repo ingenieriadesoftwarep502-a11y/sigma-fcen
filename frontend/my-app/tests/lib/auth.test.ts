@@ -4,6 +4,7 @@ import { forgetCsrfToken } from "@/lib/api-client";
 import {
   getCurrentUser,
   hasAnyRole,
+  homePathFor,
   isInstitutionalEmail,
   login,
   logout,
@@ -177,5 +178,22 @@ describe("safeRedirectPath (no open redirects)", () => {
     ["/a", "/b"],
   ])("falls back to /inicio for %s", (path) => {
     expect(safeRedirectPath(path)).toBe("/inicio");
+  });
+});
+
+describe("homePathFor", () => {
+  it("lands a teacher straight on their subject workspace", () => {
+    expect(homePathFor(["TEACHER"])).toBe("/mi-materia");
+    expect(homePathFor(["TEACHER", "MONITOR"])).toBe("/mi-materia");
+  });
+
+  it("keeps administrators on the dashboard, even when they also teach", () => {
+    expect(homePathFor(["TEACHER", "ADMIN"])).toBe("/inicio");
+  });
+
+  it("keeps students and monitors on the home screen", () => {
+    expect(homePathFor(["STUDENT"])).toBe("/inicio");
+    expect(homePathFor(["MONITOR"])).toBe("/inicio");
+    expect(homePathFor(["STUDENT", "MONITOR"])).toBe("/inicio");
   });
 });

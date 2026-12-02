@@ -30,7 +30,7 @@ async function renderFor(roles: RoleCode[]) {
       <AppNavigation />
     </SessionProvider>,
   );
-  await screen.findByRole("link", { name: "Inicio" });
+  await screen.findAllByRole("link");
 }
 
 describe("AppNavigation", () => {
@@ -122,7 +122,7 @@ describe("AppNavigation", () => {
     expect(screen.queryByRole("link", { name: "Sesiones" })).not.toBeInTheDocument();
   });
 
-  it("links monitors and teachers to the material they publish (FASE-07)", async () => {
+  it("links monitors to the material they publish (FASE-07)", async () => {
     await renderFor(["MONITOR"]);
     expect(screen.getByRole("link", { name: "Material" })).toHaveAttribute("href", "/material");
   });
@@ -133,26 +133,53 @@ describe("AppNavigation", () => {
     expect(screen.queryByRole("link", { name: "Material" })).not.toBeInTheDocument();
   });
 
-  it("links teachers to their courses", async () => {
+  it("gives a teacher a single entry: the workspace of their subject", async () => {
     await renderFor(["TEACHER"]);
 
-    expect(screen.getByRole("link", { name: "Mis cursos" })).toHaveAttribute("href", "/mis-cursos");
-    expect(screen.queryByRole("link", { name: "Asignaturas" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Mis monitorías" })).not.toBeInTheDocument();
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName("Mi materia");
+    expect(links[0]).toHaveAttribute("href", "/mi-materia");
   });
 
-  it("links teachers, and only teachers, to the follow-up of their courses (FASE-08)", async () => {
+  it("folds courses, follow-up and material into the teacher's workspace", async () => {
     await renderFor(["TEACHER"]);
-    expect(screen.getByRole("link", { name: "Seguimiento" })).toHaveAttribute(
-      "href",
-      "/seguimiento",
-    );
+
+    expect(screen.queryByRole("link", { name: "Inicio" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Mis cursos" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Seguimiento" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Material" })).not.toBeInTheDocument();
   });
 
-  it("offers no follow-up link to students, monitors or administrators", async () => {
+  it("keeps the monitor's material entry for a teacher who also monitors", async () => {
+    await renderFor(["TEACHER", "MONITOR"]);
+
+    expect(screen.getByRole("link", { name: "Mi materia" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Material" })).toHaveAttribute("href", "/material");
+    expect(screen.getByRole("link", { name: "Mis monitorías" })).toBeInTheDocument();
+  });
+
+  it("keeps the dashboard home for an administrator who also teaches", async () => {
+    await renderFor(["TEACHER", "ADMIN"]);
+
+    expect(screen.getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/inicio");
+    expect(screen.getByRole("link", { name: "Mi materia" })).toHaveAttribute("href", "/mi-materia");
+  });
+
+  it("offers no workspace link to students, monitors or administrators", async () => {
     await renderFor(["STUDENT", "MONITOR", "ADMIN"]);
 
-    expect(screen.queryByRole("link", { name: "Seguimiento" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Mi materia" })).not.toBeInTheDocument();
+  });
+
+  it("marks the workspace as current on its page", async () => {
+    pathname = "/mi-materia";
+    await renderFor(["TEACHER"]);
+
+    expect(screen.getByRole("link", { name: "Mi materia" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("links administrators to the catalog", async () => {

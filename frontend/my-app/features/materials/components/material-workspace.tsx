@@ -6,7 +6,8 @@ import Alert from "@/components/ui/alert";
 import Button, { ButtonLink } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
 import Icon from "@/components/ui/icon";
-import { MATERIALS_PATH } from "@/lib/auth";
+import { useSession } from "@/features/auth/session/session-provider";
+import { hasAnyRole, MATERIALS_PATH, SUBJECT_WORKSPACE_PATH } from "@/lib/auth";
 
 // The subject header looks the same here as on the student's subject page.
 import page from "../../catalog/components/subject-detail.module.css";
@@ -16,11 +17,15 @@ import styles from "./material-workspace.module.css";
 
 const ROLE_LABELS: Record<string, string> = { MONITOR: "monitor", TEACHER: "docente" };
 
+/** Monitors return to their material subjects; a teacher, to their subject's workspace. */
 function BackLink() {
+  const { session } = useSession();
+  const toWorkspace =
+    session.status === "authenticated" && !hasAnyRole(session.user, ["MONITOR", "ADMIN"]);
   return (
-    <Link href={MATERIALS_PATH} className={page.back}>
+    <Link href={toWorkspace ? SUBJECT_WORKSPACE_PATH : MATERIALS_PATH} className={page.back}>
       <Icon name="chevron" className={page.backIcon} />
-      Material
+      {toWorkspace ? "Mi materia" : "Material"}
     </Link>
   );
 }

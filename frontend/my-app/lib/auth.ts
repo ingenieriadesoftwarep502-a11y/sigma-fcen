@@ -29,9 +29,13 @@ export const SUBJECTS_PATH = "/asignaturas";
 export function subjectPath(id: number): string {
   return `${SUBJECTS_PATH}/${id}`;
 }
-/** A teacher's own courses and their monitors (T-02.8). */
+/**
+ * A teacher's workspace: one subject at a time with its indicators, frequent difficulties,
+ * monitors, students, sessions and material. It replaces the former courses and follow-up.
+ */
+export const SUBJECT_WORKSPACE_PATH = "/mi-materia";
+/** Former teacher sections, kept only to redirect saved links to the workspace. */
 export const MY_COURSES_PATH = "/mis-cursos";
-/** A teacher's follow-up of their courses: sessions, students and frequent topics (FASE-08). */
 export const TEACHING_PATH = "/seguimiento";
 /** A monitor's own assigned subjects and their teachers (RN-009.1). */
 export const MY_MONITORING_PATH = "/mis-monitorias";
@@ -45,7 +49,7 @@ export const MY_RESERVATIONS_PATH = "/mis-reservas";
 export const SESSIONS_PATH = "/sesiones";
 /** A student's history of closed monitorings (HU-12). */
 export const HISTORY_PATH = "/historial";
-/** Where monitors and teachers pick the subject they add study material to (FASE-07). */
+/** Where monitors (and teachers, from their workspace) pick the subject to add material to (FASE-07). */
 export const MATERIALS_PATH = "/material";
 /** The repository of one subject, with the upload actions. */
 export function materialSubjectPath(id: number): string {
@@ -71,6 +75,14 @@ export function isInstitutionalEmail(email: string): boolean {
 
 export function hasAnyRole(user: User, roles: readonly RoleCode[]): boolean {
   return user.roles.some((role) => roles.includes(role));
+}
+
+/**
+ * Where a signed-in person starts. A teacher goes straight to their subject's workspace;
+ * an administrator keeps the dashboard even when they also teach.
+ */
+export function homePathFor(roles: readonly RoleCode[]): string {
+  return roles.includes("TEACHER") && !roles.includes("ADMIN") ? SUBJECT_WORKSPACE_PATH : HOME_PATH;
 }
 
 /**

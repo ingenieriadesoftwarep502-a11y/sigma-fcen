@@ -1,19 +1,8 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import RequireSession from "@/features/auth/session/require-session";
-import MyCourses from "@/features/catalog/components/my-courses";
+import { workspaceRedirectPath } from "@/features/teaching/workspace-link";
 
-export const metadata: Metadata = { title: "Mis cursos · SIGMA-FCEN" };
-
-/** Teachers only: anyone else is sent home. The API enforces the role too (RN-009.1). */
-export default function MyCoursesPage() {
-  return (
-    <RequireSession roles={["TEACHER"]}>
-      {/* The term is read from the URL, which is only known in the browser. */}
-      <Suspense fallback={null}>
-        <MyCourses />
-      </Suspense>
-    </RequireSession>
-  );
+/** The teacher's courses now live in their subject workspace; saved links land there. */
+export default async function MyCoursesPage({ searchParams }: PageProps<"/mis-cursos">) {
+  redirect(workspaceRedirectPath(await searchParams));
 }
