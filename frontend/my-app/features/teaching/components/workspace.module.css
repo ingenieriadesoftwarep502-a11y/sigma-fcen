@@ -1,0 +1,538 @@
+/* The teacher's subject workspace: one subject, everything about it on one screen. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* --- Header ------------------------------------------------------------------------------ */
+
+.header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-5);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* A short lime rule anchors the title to the page edge, as on the subject pages. */
+.header::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 4rem;
+  height: 1px;
+  background: var(--accent);
+}
+
+.heading {
+  display: flex;
+  flex: 1 1 22rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--space-2);
+  gap: 0 var(--space-2);
+  font-size: 0.875rem;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.code {
+  padding: 0.0625rem var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.title {
+  font-family: var(--font-instrument-serif), serif;
+  font-size: 3rem;
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.termSelect {
+  min-width: 10rem;
+}
+
+/* --- Subject cards ------------------------------------------------------------------------- */
+
+.courses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+/* --- Indicators ---------------------------------------------------------------------------- */
+
+.band {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+.figure + .figure {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.figureLabel {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.figureValue {
+  margin-top: var(--space-1);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The headline figure: sessions held carry the accent. */
+.figure[data-tone="accent"] .figureValue {
+  color: var(--accent);
+}
+
+/* A sentence in place of a number ("Sin datos suficientes") reads at body weight. */
+.figureValue[data-long] {
+  margin-top: var(--space-2);
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+.figurePending {
+  width: 4.5rem;
+  height: 2.5rem;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-md);
+  background: linear-gradient(100deg, transparent 30%, var(--shimmer) 50%, transparent 70%) 0 0 /
+    200% 100% var(--surface-2);
+  animation: shimmer 1.6s linear infinite;
+}
+
+.figureNote {
+  font-size: 0.8125rem;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Panels -------------------------------------------------------------------------------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.primary,
+.secondary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+}
+
+.panelHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.panelTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.hint,
+.none {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.muted {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--text-subtle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.empty {
+  padding: var(--space-7) var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-xl);
+}
+
+/* --- Frequent difficulties ----------------------------------------------------------------- */
+
+.ranking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.topic {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.topicRank {
+  flex-shrink: 0;
+  width: 1.5rem;
+  padding-top: 0.0625rem;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.topicBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.topicLine {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.topicName {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topicCount {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+}
+
+.fill {
+  display: block;
+  min-width: 0.5rem;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-line);
+}
+
+.fill[data-lead] {
+  background: var(--accent);
+}
+
+/* --- Monitors and students ------------------------------------------------------------------ */
+
+.roster,
+.rows {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+}
+
+.monitor,
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.monitor {
+  align-items: flex-start;
+}
+
+.monitor + .monitor,
+.row + .row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.monitor:first-child,
+.row:first-child {
+  padding-top: 0;
+}
+
+.person {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.personName {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.email {
+  overflow: hidden;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 0.8125rem;
+  color: var(--text-subtle);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    color var(--duration-fast),
+    text-decoration-color var(--duration-fast);
+}
+
+.email:hover {
+  color: var(--text-muted);
+  text-decoration-color: var(--accent-line);
+}
+
+.email:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  margin-top: var(--space-1);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts .muted {
+  overflow: visible;
+}
+
+.rating {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.rowFigure {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.more {
+  align-self: flex-start;
+  padding: var(--space-1) 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast),
+    text-decoration-color var(--duration-fast);
+}
+
+.more:hover {
+  color: var(--text);
+  text-decoration-color: var(--accent);
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* --- Material ---------------------------------------------------------------------------- */
+
+/* The whole repository of the subject, full width: browse, publish and retire in place. */
+.material {
+  padding: var(--space-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+}
+
+/* --- Sessions ---------------------------------------------------------------------------------- */
+
+.sessions {
+  padding: var(--space-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+}
+
+/* --- Loading ----------------------------------------------------------------------------------- */
+
+.skeleton,
+.skeletonBand {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(100deg, transparent 30%, var(--shimmer) 50%, transparent 70%) 0 0 /
+    200% 100% var(--surface-1);
+  animation: shimmer 1.6s linear infinite;
+}
+
+.skeleton {
+  height: 14rem;
+}
+
+.skeletonBand {
+  height: 8rem;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .skeletonBand,
+  .figurePending {
+    animation: none;
+  }
+}
+
+/* --- Narrower screens ---------------------------------------------------------------------------- */
+
+@media (max-width: 1099.98px) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .figure:nth-child(3) {
+    border-left: 0;
+  }
+
+  .figure:nth-child(n + 3) {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599.98px) {
+  .title {
+    font-size: 2.25rem;
+  }
+
+  .controls,
+  .termSelect {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .figure {
+    padding: var(--space-4);
+  }
+
+  .figureValue {
+    font-size: 1.75rem;
+  }
+
+  .panel,
+  .material,
+  .sessions {
+    padding: var(--space-4);
+  }
+}
+
+@media (max-width: 359.98px) {
+  .figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .figure + .figure {
+    border-top: 1px solid var(--border-subtle);
+    border-left: 0;
+  }
+}

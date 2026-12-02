@@ -1,0 +1,561 @@
+/* The administrative metrics panel (FASE-09). */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.page[aria-busy="true"] .band,
+.page[aria-busy="true"] .section {
+  opacity: 0.7;
+  transition: opacity var(--duration);
+}
+
+/* --- Filters -------------------------------------------------------------------------- */
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+}
+
+.filters > * {
+  min-width: 0;
+}
+
+.clear {
+  align-self: end;
+  margin-bottom: 0.125rem;
+}
+
+@media (max-width: 899.98px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .clear {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 479.98px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-4);
+  }
+}
+
+/* --- Term progress -------------------------------------------------------------------- */
+
+.term {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.termLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.termCode {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.track {
+  position: relative;
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--border-subtle);
+}
+
+.trackFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+/* --- KPI band ------------------------------------------------------------------------- */
+
+.band {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  border-left: 1px solid var(--border-subtle);
+}
+
+.figure:first-child {
+  border-left: 0;
+}
+
+.figureLabel {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.figureValue {
+  margin-top: var(--space-1);
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.figure[data-tone="accent"] .figureValue {
+  color: var(--accent);
+}
+
+.figure[data-tone="warning"] .figureValue {
+  color: var(--warning);
+}
+
+.figureNote {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--text-subtle);
+}
+
+@media (max-width: 1279.98px) {
+  .figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .figure:nth-child(4) {
+    border-left: 0;
+  }
+
+  .figure:nth-child(n + 4) {
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+@media (max-width: 699.98px) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .figure:nth-child(4) {
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  .figure:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .figure:nth-child(n + 3) {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .figure {
+    padding: var(--space-4);
+  }
+
+  .figureValue {
+    font-size: 1.5rem;
+  }
+}
+
+/* --- Sections ------------------------------------------------------------------------- */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+
+.sectionTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.sectionLead {
+  margin-top: var(--space-1);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chipCount {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-subtle);
+}
+
+.warning {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--warning-line);
+  border-radius: var(--radius-lg);
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+@media (max-width: 1099.98px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- Tables --------------------------------------------------------------------------- */
+
+.complianceTable {
+  min-width: 76rem;
+}
+
+.demandTable {
+  min-width: 40rem;
+}
+
+.colMonitor {
+  width: 15rem;
+}
+
+.colSubject {
+  width: 12rem;
+}
+
+.colHours {
+  width: 7rem;
+}
+
+.colProgress {
+  width: 11rem;
+}
+
+.colStatus {
+  width: 7.5rem;
+}
+
+.colRating {
+  width: 8.5rem;
+}
+
+.colDemandSubject {
+  width: 13rem;
+}
+
+.colCount {
+  width: 6rem;
+}
+
+.primary {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.secondary {
+  display: block;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--text-subtle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.number[data-zero] {
+  color: var(--text-subtle);
+}
+
+.number[data-strong] {
+  font-weight: 600;
+}
+
+.number[data-alert] {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.muted {
+  font-size: 0.8125rem;
+  color: var(--text-subtle);
+}
+
+/* Fulfilled share of the commitment, with a tick where the monitor should be by today. */
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.bar {
+  position: relative;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--border);
+}
+
+.barFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--text-muted);
+}
+
+.bar[data-status="BEHIND"] .barFill {
+  background: var(--danger);
+}
+
+.bar[data-status="ON_TRACK"] .barFill,
+.bar[data-status="COMPLETED"] .barFill {
+  background: var(--accent);
+}
+
+.barExpected {
+  position: absolute;
+  top: -0.1875rem;
+  bottom: -0.1875rem;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  height: 1.625rem;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status[data-status="BEHIND"] {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+.status[data-status="ON_TRACK"] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.status[data-status="COMPLETED"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.demandBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.demandTrack {
+  flex: 1;
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--border-subtle);
+}
+
+.demandFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+/* --- Heatmap -------------------------------------------------------------------------- */
+
+.heatScroller {
+  overflow-x: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+}
+
+.heatmap {
+  width: 100%;
+  min-width: 22rem;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+  font-size: 0.8125rem;
+}
+
+.heatmap th {
+  font-weight: 500;
+  color: var(--text-subtle);
+}
+
+.heatmap thead th {
+  padding-bottom: var(--space-1);
+}
+
+.heatmap tbody th {
+  width: 3.25rem;
+  padding-right: var(--space-2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell {
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) calc(var(--share) * 85%), var(--surface-2));
+  color: var(--text);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell[data-strong] {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.cell[data-empty] {
+  color: transparent;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.top strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.emptyBox {
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-xl);
+}
+
+/* --- Formulas ------------------------------------------------------------------------- */
+
+.formulas {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+}
+
+.formulas summary {
+  padding: var(--space-4) var(--space-5);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.formulas summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-xl);
+}
+
+.formulaList {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
+  padding: 0 var(--space-5) var(--space-5);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.formula {
+  display: contents;
+}
+
+.formulaList dt {
+  font-weight: 500;
+}
+
+.formulaList dd {
+  color: var(--text-muted);
+}
+
+@media (max-width: 599.98px) {
+  .formulaList {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .formulaList dd {
+    margin-bottom: var(--space-3);
+  }
+}
+
+.skeleton {
+  height: 9rem;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(90deg, var(--surface-1), var(--shimmer), var(--surface-1)) 0 0 /
+    200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
