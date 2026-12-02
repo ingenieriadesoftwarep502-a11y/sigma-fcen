@@ -1,0 +1,44 @@
+/* The sessions table of a course (T-08.12), shown inside the teacher's subject workspace. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.sectionTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-4);
+}
+
+.table {
+  min-width: 44rem;
+}
+
+.colDate {
+  width: 11rem;
+}
+
+.colMonitor {
+  width: 12rem;
+}
+
+.cellPrimary {
+  display: block;
+  font-weight: 500;
+}
+
+.cellSecondary {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--text-subtle);
+}
