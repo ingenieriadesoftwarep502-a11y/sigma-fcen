@@ -14,6 +14,7 @@ from django.utils import timezone
 from apps.accounts.models import Role, User
 from apps.availability.domain.rules import SlotStatus
 from apps.availability.models import AvailabilitySlot
+from apps.availability.selectors import search_slots
 from apps.reservations.domain.rules import (
     ReservationConflictError,
     ReservationForbiddenError,
@@ -433,7 +434,8 @@ def test_t_04_16_monitor_cancels_with_a_reason_and_is_recorded_as_author(owner: 
     assert reservation.status == ReservationStatus.CANCELLED
     assert reservation.cancelled_by == monitor
     assert reservation.cancellation_reason == "Estoy enfermo"
-    assert refreshed(slot).status == SlotStatus.AVAILABLE
+    # The monitor does not republish the slot: it is withdrawn like a cancelled slot.
+    assert refreshed(slot).status == SlotStatus.CANCELLED
 
 
 @pytest.mark.parametrize("reason", ["", "   "])
@@ -458,6 +460,92 @@ def test_t_04_16_admin_cancels_with_a_reason(owner: Owner) -> None:
     reservation.refresh_from_db()
     assert reservation.status == ReservationStatus.CANCELLED
     assert reservation.cancelled_by == admin
+    assert refreshed(reservation.slot).status == SlotStatus.CANCELLED
+
+
+# --- Slot after a cancellation by the monitor or an administrator (RN-005.4) ------------------
+
+
+def test_student_cancellation_on_a_group_slot_keeps_it_open(owner: Owner) -> None:
+    slot = slot_of(owner, capacity=3)
+    ana, luis = make_student("ana@unal.edu.co"), make_student("luis@unal.edu.co")
+    reserve_slot(student=ana, slot=slot)
+    mine = reserve_slot(student=luis, slot=slot)
+
+    cancel_reservation(reservation=mine, actor=luis)
+
+    assert refreshed(slot).status == SlotStatus.AVAILABLE
+
+
+def test_monitor_cancelling_the_only_reservation_withdraws_the_slot(owner: Owner) -> None:
+    slot = slot_of(owner)
+    reservation = reserve_slot(student=make_student(), slot=slot)
+
+    cancel_reservation(reservation=reservation, actor=owner[0], reason="Estoy enfermo")
+
+    assert refreshed(slot).status == SlotStatus.CANCELLED
+    assert not search_slots().filter(pk=slot.pk).exists()
+    with pytest.raises(ReservationConflictError) as exc:
+        reserve_slot(student=make_student("otra@unal.edu.co"), slot=slot)
+    assert exc.value.code == "slot_unavailable"
+
+
+def test_monitor_cancelling_the_last_reservation_of_an_open_group_slot_withdraws_it(
+    owner: Owner,
+) -> None:
+    slot = slot_of(owner, capacity=3)
+    reservation = reserve_slot(student=make_student(), slot=slot)
+    assert refreshed(slot).status == SlotStatus.AVAILABLE
+
+    cancel_reservation(reservation=reservation, actor=owner[0], reason="Estoy enfermo")
+
+    assert refreshed(slot).status == SlotStatus.CANCELLED
+
+
+@pytest.mark.parametrize("capacity", [2, 3])
+def test_monitor_cancellation_on_a_group_slot_keeps_it_for_the_others_but_closed(
+    owner: Owner, capacity: int
+) -> None:
+    slot = slot_of(owner, capacity=capacity)
+    ana, luis = make_student("ana@unal.edu.co"), make_student("luis@unal.edu.co")
+    kept = reserve_slot(student=ana, slot=slot)
+    removed = reserve_slot(student=luis, slot=slot)
+
+    cancel_reservation(reservation=removed, actor=owner[0], reason="Grupo reorganizado")
+
+    kept.refresh_from_db()
+    assert kept.status == ReservationStatus.CONFIRMED
+    assert refreshed(slot).status == SlotStatus.RESERVED
+    assert not search_slots().filter(pk=slot.pk).exists()
+    with pytest.raises(ReservationConflictError) as exc:
+        reserve_slot(student=make_student("eva@unal.edu.co"), slot=slot)
+    assert exc.value.code == "slot_unavailable"
+
+
+def test_admin_cancellation_on_a_group_slot_keeps_it_closed(owner: Owner) -> None:
+    slot = slot_of(owner, capacity=3)
+    reserve_slot(student=make_student("ana@unal.edu.co"), slot=slot)
+    removed = reserve_slot(student=make_student("luis@unal.edu.co"), slot=slot)
+    admin = make_user("admin@unal.edu.co", Role.Code.ADMIN)
+
+    cancel_reservation(reservation=removed, actor=admin, reason="Cierre de la sede")
+
+    assert refreshed(slot).status == SlotStatus.RESERVED
+
+
+def test_student_cancellation_after_a_monitor_cancellation_reopens_the_slot(
+    owner: Owner,
+) -> None:
+    """A student's cancellation always republishes the seat, as before (documented rule)."""
+    slot = slot_of(owner, capacity=3)
+    ana, luis = make_student("ana@unal.edu.co"), make_student("luis@unal.edu.co")
+    kept = reserve_slot(student=ana, slot=slot)
+    removed = reserve_slot(student=luis, slot=slot)
+    cancel_reservation(reservation=removed, actor=owner[0], reason="Grupo reorganizado")
+
+    cancel_reservation(reservation=kept, actor=ana)
+
+    assert refreshed(slot).status == SlotStatus.AVAILABLE
 
 
 # --- RF-047 · optional student note ---------------------------------------------------------

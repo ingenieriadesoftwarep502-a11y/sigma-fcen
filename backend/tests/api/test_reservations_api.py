@@ -330,6 +330,23 @@ def test_t_04_16_monitor_must_justify_and_is_recorded(world: dict[str, Any]) -> 
     assert data["cancelled_by"]["id"] == str(world["sofia"].pk)
 
 
+def test_monitor_cancellation_withdraws_the_slot_instead_of_republishing_it(
+    world: dict[str, Any],
+) -> None:
+    reservation = Reservation.objects.get(pk=reserve(world["ana"], world["slot"]).json()["id"])
+
+    response = client_for(world["sofia"]).post(
+        cancel_url(reservation), {"reason": "Calamidad"}, format="json"
+    )
+
+    assert response.status_code == 200, response.json()
+    world["slot"].refresh_from_db()
+    assert world["slot"].status == SlotStatus.CANCELLED
+    search = client_for(world["luis"]).get("/api/v1/availability-slots/search/")
+    assert world["slot"].pk not in [slot["id"] for slot in search.json()["results"]]
+    assert reserve(world["luis"], world["slot"]).status_code == 409
+
+
 def test_reason_longer_than_the_limit_is_400(world: dict[str, Any]) -> None:
     reservation = make_reservation(world["slot"], world["ana"])
 
