@@ -65,6 +65,21 @@ describe("AppNavigation", () => {
     );
   });
 
+  it("links administrators to the metrics panel (FASE-09)", async () => {
+    await renderFor(["ADMIN"]);
+
+    expect(screen.getByRole("link", { name: "Métricas" })).toHaveAttribute(
+      "href",
+      "/admin/metricas",
+    );
+  });
+
+  it("offers no metrics link to anyone else", async () => {
+    await renderFor(["STUDENT", "MONITOR", "TEACHER"]);
+
+    expect(screen.queryByRole("link", { name: "Métricas" })).not.toBeInTheDocument();
+  });
+
   it("offers no such link to anyone else", async () => {
     await renderFor(["STUDENT", "MONITOR", "TEACHER"]);
 
