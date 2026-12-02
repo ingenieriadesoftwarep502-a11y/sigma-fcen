@@ -2798,8 +2798,8 @@ components:
       - name
     Evaluation:
       type: object
-      description: 'An evaluation as its author reads it: the session, its slot, the
-        rating and comment.'
+      description: 'An evaluation as its author reads it: the session, its slot and
+        the rating.'
       properties:
         id:
           type: string
@@ -2817,17 +2817,12 @@ components:
           type: integer
           readOnly: true
           title: Calificación
-        comment:
-          type: string
-          readOnly: true
-          title: Comentario
         created_at:
           type: string
           format: date-time
           readOnly: true
           title: Creada
       required:
-      - comment
       - created_at
       - id
       - rating
@@ -2847,10 +2842,6 @@ components:
           maximum: 5
           minimum: 1
           description: Calificación entera de 1 a 5.
-        comment:
-          type: string
-          description: Comentario opcional; el monitor no lo ve.
-          maxLength: 500
       required:
       - rating
       - session_id
@@ -2866,17 +2857,12 @@ components:
           type: integer
           readOnly: true
           title: Calificación
-        comment:
-          type: string
-          readOnly: true
-          title: Comentario
         created_at:
           type: string
           format: date-time
           readOnly: true
           title: Creada
       required:
-      - comment
       - created_at
       - id
       - rating

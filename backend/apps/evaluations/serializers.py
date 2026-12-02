@@ -10,8 +10,6 @@ from rest_framework import serializers
 
 from apps.availability.serializers import MonitorReferenceSerializer
 from apps.evaluations.domain.rules import (
-    COMMENT_TOO_LONG_MESSAGE,
-    MAX_COMMENT_LENGTH,
     RATING_MAX,
     RATING_MIN,
     RATING_RANGE_MESSAGE,
@@ -34,12 +32,12 @@ class EvaluationSummarySerializer(serializers.ModelSerializer[Evaluation]):
 
     class Meta:
         model = Evaluation
-        fields: ClassVar[list[str]] = ["id", "rating", "comment", "created_at"]
+        fields: ClassVar[list[str]] = ["id", "rating", "created_at"]
         read_only_fields = fields
 
 
 class EvaluationSerializer(serializers.ModelSerializer[Evaluation]):
-    """An evaluation as its author reads it: the session, its slot, the rating and comment."""
+    """An evaluation as its author reads it: the session, its slot and the rating."""
 
     session_id = serializers.UUIDField(read_only=True)
     slot = ReservationSlotSerializer(source="session.slot", read_only=True)
@@ -51,7 +49,6 @@ class EvaluationSerializer(serializers.ModelSerializer[Evaluation]):
             "session_id",
             "slot",
             "rating",
-            "comment",
             "created_at",
         ]
         read_only_fields = fields
@@ -59,6 +56,8 @@ class EvaluationSerializer(serializers.ModelSerializer[Evaluation]):
 
 class EvaluationCreateSerializer(serializers.Serializer[dict[str, Any]]):
     """The author is always the authenticated student, never a field of the body."""
+
+    # No comment since 2026-12-01: a stale `comment` from an old client is ignored, not an error.
 
     session_id = serializers.PrimaryKeyRelatedField(
         queryset=TutoringSession.objects.all(), help_text="Id de la sesión a la que asististe."
@@ -68,13 +67,6 @@ class EvaluationCreateSerializer(serializers.Serializer[dict[str, Any]]):
         max_value=RATING_MAX,
         error_messages=RATING_ERRORS,
         help_text=f"Calificación entera de {RATING_MIN} a {RATING_MAX}.",
-    )
-    comment = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        max_length=MAX_COMMENT_LENGTH,
-        error_messages={"max_length": COMMENT_TOO_LONG_MESSAGE},
-        help_text="Comentario opcional; el monitor no lo ve.",
     )
 
 

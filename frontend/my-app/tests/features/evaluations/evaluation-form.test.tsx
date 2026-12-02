@@ -30,7 +30,7 @@ describe("EvaluationForm (T-06.11)", () => {
     );
   }
 
-  it("offers the 1 to 5 scale and sends the rating with the comment", async () => {
+  it("offers the 1 to 5 scale and sends only the rating", async () => {
     renderForm();
 
     const scale = screen.getByRole("radiogroup", { name: "Calificación" });
@@ -39,20 +39,11 @@ describe("EvaluationForm (T-06.11)", () => {
       expect(screen.getByRole("radio", { name: `${value} de 5` })).not.toBeChecked();
     }
     fireEvent.click(screen.getByRole("radio", { name: "4 de 5" }));
-    fireEvent.change(screen.getByLabelText("Comentario (opcional)"), {
-      target: { value: "Muy clara." },
-    });
     fireEvent.click(screen.getByRole("button", { name: "Enviar evaluación" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(submitEvaluation).toHaveBeenCalledWith({
-      session_id: "t-1",
-      rating: 4,
-      comment: "Muy clara.",
-    });
-    expect(onSaved).toHaveBeenCalledWith(
-      expect.objectContaining({ rating: 4, comment: "Muy clara." }),
-    );
+    expect(submitEvaluation).toHaveBeenCalledWith({ session_id: "t-1", rating: 4 });
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ rating: 4 }));
   });
 
   it("asks for a rating before sending", async () => {
@@ -64,10 +55,12 @@ describe("EvaluationForm (T-06.11)", () => {
     expect(submitEvaluation).not.toHaveBeenCalled();
   });
 
-  it("says the comment is not shown to the monitor and caps its length", () => {
+  it("has no comment field and says the evaluation is anonymous", () => {
     renderForm();
 
-    expect(screen.getByLabelText("Comentario (opcional)")).toHaveAttribute("maxLength", "500");
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/comentario/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/comentario/i)).not.toBeInTheDocument();
     expect(screen.getByText(/tu monitor no ve quién lo calificó/i)).toBeInTheDocument();
   });
 

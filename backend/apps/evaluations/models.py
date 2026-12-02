@@ -10,14 +10,14 @@ from typing import ClassVar
 from django.conf import settings
 from django.db import models
 
-from apps.evaluations.domain.rules import MAX_COMMENT_LENGTH, RATING_MAX, RATING_MIN
+from apps.evaluations.domain.rules import RATING_MAX, RATING_MIN
 from apps.tutoring_sessions.models import TutoringSession
 
 UNIQUE_SESSION_STUDENT = "evaluations_unique_session_student"
 
 
 class Evaluation(models.Model):
-    """The rating (1 to 5) and optional comment of a student on a session they attended.
+    """The rating (1 to 5) of a student on a session they attended.
 
     The author is kept to enforce uniqueness and for the student's own history; it never
     reaches the monitor (RF-062).
@@ -31,7 +31,6 @@ class Evaluation(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="evaluations"
     )
     rating = models.PositiveSmallIntegerField("calificación")
-    comment = models.TextField("comentario", max_length=MAX_COMMENT_LENGTH, blank=True, default="")
     created_at = models.DateTimeField("creada", auto_now_add=True)
 
     class Meta:

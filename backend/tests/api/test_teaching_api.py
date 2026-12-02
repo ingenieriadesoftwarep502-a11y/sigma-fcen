@@ -153,7 +153,7 @@ def world() -> dict[str, Any]:
     algebra_session = held_session(juan, algebra, term, 3, [matrices], [(carlos, attended)])
     old_session = held_session(juan, fisica, previous, 26, [vectores], [(carlos, attended)])
     # RF-062: an individual evaluation must never reach the teacher either.
-    make_evaluation(recent, ana, rating=2, comment="Comentario privado de Ana")
+    make_evaluation(recent, ana, rating=2)
 
     return {
         "term": term,
@@ -618,7 +618,7 @@ def test_t_08_10_no_evaluation_or_monitor_notes_reach_the_teacher(
 
     raw = get(world["laura"], url).content.decode()
 
-    for marker in ("Comentario privado de Ana", "rating", "evaluation", "Nota privada", "notes"):
+    for marker in ("rating", "evaluation", "Nota privada", "notes"):
         assert marker not in raw
 
 

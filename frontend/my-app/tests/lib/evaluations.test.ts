@@ -56,24 +56,16 @@ describe("evaluations API (FASE-06)", () => {
     fetchMock.mockReset();
   });
 
-  it("sends the session, the rating and the trimmed comment", async () => {
+  it("sends only the session and the rating", async () => {
     respond({ id: "e-1" }, 201);
 
-    await submitEvaluation({ session_id: "t-1", rating: 4, comment: "  Muy clara.  " });
+    await submitEvaluation({ session_id: "t-1", rating: 4 });
 
     expect(onlyRequest()).toEqual({
       url: `${BASE_URL}/evaluations/`,
       method: "POST",
-      body: { session_id: "t-1", rating: 4, comment: "Muy clara." },
+      body: { session_id: "t-1", rating: 4 },
     });
-  });
-
-  it("leaves out a blank comment", async () => {
-    respond({ id: "e-1" }, 201);
-
-    await submitEvaluation({ session_id: "t-1", rating: 5, comment: "   " });
-
-    expect(onlyRequest().body).toEqual({ session_id: "t-1", rating: 5 });
   });
 
   it("reads the student's evaluations, the pending count and a monitor's rating", async () => {
@@ -102,7 +94,7 @@ describe("canEvaluate (RN-007.1, RN-007.3)", () => {
     expect(
       canEvaluate(
         historyItem({
-          evaluation: { id: "e-1", rating: 5, comment: "", created_at: new Date().toISOString() },
+          evaluation: { id: "e-1", rating: 5, created_at: new Date().toISOString() },
         }),
       ),
     ).toBe(false);

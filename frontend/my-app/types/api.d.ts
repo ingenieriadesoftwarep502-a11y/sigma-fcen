@@ -1184,7 +1184,7 @@ export interface components {
             /** Nombre */
             readonly name: string;
         };
-        /** @description An evaluation as its author reads it: the session, its slot, the rating and comment. */
+        /** @description An evaluation as its author reads it: the session, its slot and the rating. */
         Evaluation: {
             /** Format: uuid */
             readonly id: string;
@@ -1193,8 +1193,6 @@ export interface components {
             readonly slot: components["schemas"]["ReservationSlot"];
             /** Calificación */
             readonly rating: number;
-            /** Comentario */
-            readonly comment: string;
             /**
              * Creada
              * Format: date-time
@@ -1210,8 +1208,6 @@ export interface components {
             session_id: string;
             /** @description Calificación entera de 1 a 5. */
             rating: number;
-            /** @description Comentario opcional; el monitor no lo ve. */
-            comment?: string;
         };
         /** @description The student's own evaluation, as their history shows it (CA-HU12-1). */
         EvaluationSummary: {
@@ -1219,8 +1215,6 @@ export interface components {
             readonly id: string;
             /** Calificación */
             readonly rating: number;
-            /** Comentario */
-            readonly comment: string;
             /**
              * Creada
              * Format: date-time

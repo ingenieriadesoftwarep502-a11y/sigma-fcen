@@ -6,8 +6,7 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.scale,
-.textArea {
+.scale {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -59,22 +58,6 @@
   margin: 0;
   opacity: 0;
   cursor: pointer;
-}
-
-.comment {
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  color: var(--text);
-  font: inherit;
-  resize: vertical;
-}
-
-.comment:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
 }
 
 .hint {
@@ -143,10 +126,6 @@
 .givenRating {
   font-weight: 600;
   color: var(--text);
-}
-
-.givenComment {
-  overflow-wrap: anywhere;
 }
 
 .pendingRow {

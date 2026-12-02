@@ -16,7 +16,6 @@ from apps.evaluations.domain.rules import (
     ConflictCode,
     EvaluationConflictError,
     EvaluationForbiddenError,
-    clean_comment,
     ensure_attended,
     ensure_rating,
 )
@@ -43,21 +42,16 @@ def _evaluated(session: TutoringSession, student: User) -> bool:
     return Evaluation.objects.filter(session=session, student=student).exists()
 
 
-def submit_evaluation(
-    *, student: User, session: TutoringSession, rating: int, comment: str | None
-) -> Evaluation:
+def submit_evaluation(*, student: User, session: TutoringSession, rating: int) -> Evaluation:
     """Records the student's rating of a session they attended (T-06.3 to T-06.6)."""
     attendance = _attendance_of(student, session)
     ensure_attended(AttendanceStatus(attendance.attendance))
     ensure_rating(rating)
-    cleaned = clean_comment(comment)
     if _evaluated(session, student):
         raise _already_evaluated()
     try:
         with transaction.atomic():
-            return Evaluation.objects.create(
-                session=session, student=student, rating=rating, comment=cleaned
-            )
+            return Evaluation.objects.create(session=session, student=student, rating=rating)
     except IntegrityError as error:
         diag = getattr(error.__cause__, "diag", None)
         if getattr(diag, "constraint_name", None) != UNIQUE_SESSION_STUDENT:

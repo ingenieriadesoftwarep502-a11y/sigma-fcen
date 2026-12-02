@@ -51,17 +51,23 @@ def test_t_06_1_rn_007_4_the_database_rejects_a_rating_outside_the_scale(
     assert "evaluations_rating_range" in str(exc.value)
 
 
-def test_t_06_1_an_evaluation_keeps_its_author_rating_comment_and_date(
+def test_t_06_1_an_evaluation_keeps_its_author_rating_and_date(
     attended: Attended,
 ) -> None:
     session, ana = attended
 
-    evaluation = make_evaluation(session, ana, 4, comment="Muy clara.")
+    evaluation = make_evaluation(session, ana, 4)
 
     evaluation.refresh_from_db()
     assert evaluation.student == ana
     assert evaluation.session == session
     assert evaluation.rating == 4
-    assert evaluation.comment == "Muy clara."
     assert evaluation.created_at is not None
     assert str(evaluation) == f"Evaluación {evaluation.pk}"
+
+
+def test_an_evaluation_has_no_free_text_comment() -> None:
+    """Confirmed 2026-12-01: the student only gives the 1 to 5 rating, no comment."""
+    field_names = {field.name for field in Evaluation._meta.get_fields()}
+
+    assert "comment" not in field_names

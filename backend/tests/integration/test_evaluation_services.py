@@ -50,7 +50,7 @@ def world() -> dict[str, Any]:
 
 
 def evaluate(world: dict[str, Any], who: str = "ana", **overrides: Any) -> Evaluation:
-    data: dict[str, Any] = {"rating": 5, "comment": "Muy clara."}
+    data: dict[str, Any] = {"rating": 5}
     data.update(overrides)
     return submit_evaluation(student=world[who], session=world["session"], **data)
 
@@ -61,18 +61,11 @@ def evaluate(world: dict[str, Any], who: str = "ana", **overrides: Any) -> Evalu
 def test_t_06_3_ca_hu07_1_a_student_evaluates_a_session_they_attended(
     world: dict[str, Any],
 ) -> None:
-    evaluation = evaluate(world, rating=4, comment="  Explica muy bien.  ")
+    evaluation = evaluate(world, rating=4)
 
     assert evaluation.student == world["ana"]
     assert evaluation.session == world["session"]
     assert evaluation.rating == 4
-    assert evaluation.comment == "Explica muy bien."
-
-
-def test_t_06_3_the_comment_is_optional(world: dict[str, Any]) -> None:
-    evaluation = evaluate(world, comment=None)
-
-    assert evaluation.comment == ""
 
 
 # --- T-06.2 · CA-HU07-4 ------------------------------------------------------------------------
@@ -121,12 +114,12 @@ def test_t_06_5_ca_hu07_3_a_student_outside_the_session_is_forbidden(
     outsider = make_student("otro@unal.edu.co")
 
     with pytest.raises(EvaluationForbiddenError):
-        submit_evaluation(student=outsider, session=world["session"], rating=5, comment="")
+        submit_evaluation(student=outsider, session=world["session"], rating=5)
 
 
 def test_t_06_5_the_monitor_cannot_evaluate_their_own_session(world: dict[str, Any]) -> None:
     with pytest.raises(EvaluationForbiddenError):
-        submit_evaluation(student=world["sofia"], session=world["session"], rating=5, comment="")
+        submit_evaluation(student=world["sofia"], session=world["session"], rating=5)
 
 
 def test_t_06_5_a_late_cancellation_has_no_session_to_evaluate(world: dict[str, Any]) -> None:
@@ -135,7 +128,7 @@ def test_t_06_5_a_late_cancellation_has_no_session_to_evaluate(world: dict[str, 
     make_reservation(world["session"].slot, marta, status=ReservationStatus.NO_SHOW)
 
     with pytest.raises(EvaluationForbiddenError):
-        submit_evaluation(student=marta, session=world["session"], rating=5, comment="")
+        submit_evaluation(student=marta, session=world["session"], rating=5)
 
 
 def test_t_06_5_rn_002_a_participant_without_the_student_role_is_forbidden(

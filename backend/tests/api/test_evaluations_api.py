@@ -33,7 +33,7 @@ PENDING_URL = "/api/v1/tutoring-sessions/pending-evaluation/"
 HISTORY_URL = "/api/v1/tutoring-sessions/history/"
 SESSIONS_MINE_URL = "/api/v1/tutoring-sessions/mine/"
 PROBLEM_KEYS = {"type", "title", "status", "detail", "instance"}
-EVALUATION_KEYS = {"id", "session_id", "slot", "rating", "comment", "created_at"}
+EVALUATION_KEYS = {"id", "session_id", "slot", "rating", "created_at"}
 RATING_KEYS = {"monitor", "published", "average", "evaluation_count", "minimum_evaluations"}
 
 
@@ -73,7 +73,6 @@ def body(world: dict[str, Any], **overrides: Any) -> dict[str, Any]:
     data: dict[str, Any] = {
         "session_id": str(world["session"].pk),
         "rating": 5,
-        "comment": "Explica con mucha claridad.",
     }
     data.update(overrides)
     return data
@@ -120,19 +119,19 @@ def test_t_06_3_ca_hu07_1_a_student_evaluates_a_session_they_attended(
     assert data["slot"]["id"] == world["slot"].pk
     assert data["slot"]["monitor"]["full_name"] == "Sofía Díaz"
     assert data["rating"] == 4
-    assert data["comment"] == "Explica con mucha claridad."
+    assert "comment" not in data
     evaluation = Evaluation.objects.get()
     assert (evaluation.student, evaluation.rating) == (world["ana"], 4)
 
 
-def test_t_06_3_the_comment_is_optional(world: dict[str, Any]) -> None:
-    data = body(world)
-    del data["comment"]
-
-    response = post(world["ana"], data)
+@pytest.mark.parametrize("comment", ["Explica con mucha claridad.", "a" * 501])
+def test_a_comment_sent_by_an_old_client_is_ignored(world: dict[str, Any], comment: str) -> None:
+    """Confirmed 2026-12-01: evaluations carry no comment; a stray one is not an error."""
+    response = post(world["ana"], body(world, comment=comment))
 
     assert response.status_code == 201, response.json()
-    assert response.json()["comment"] == ""
+    assert "comment" not in response.json()
+    assert Evaluation.objects.get().rating == 5
 
 
 @pytest.mark.parametrize("rating", [0, 6, -3, 10, "cinco", None, 4.5])
@@ -156,13 +155,6 @@ def test_t_06_2_the_rating_is_required(world: dict[str, Any]) -> None:
 
     assert response.status_code == 400
     assert "rating" in response.json()["errors"]
-
-
-def test_t_06_2_a_comment_over_500_characters_is_400(world: dict[str, Any]) -> None:
-    response = post(world["ana"], body(world, comment="a" * 501))
-
-    assert response.status_code == 400
-    assert "comment" in response.json()["errors"]
 
 
 def test_an_unknown_session_is_400(world: dict[str, Any]) -> None:
@@ -280,23 +272,22 @@ def test_t_06_7_t_06_8_from_two_evaluations_the_average_is_published(
 
 
 def test_t_06_9_rf_062_the_rating_never_names_an_author(world: dict[str, Any]) -> None:
-    make_evaluation(world["session"], world["ana"], 5, comment="Comentario de Ana")
+    make_evaluation(world["session"], world["ana"], 5)
     other_session, marta = another_attended_session(world, 6, "marta@unal.edu.co")
-    make_evaluation(other_session, marta, 3, comment="Comentario de Marta")
+    make_evaluation(other_session, marta, 3)
 
     response = client_for(world["sofia"]).get(rating_url(world["sofia"]))
 
     raw = json.dumps(response.json(), ensure_ascii=False)
     for marker in identity_markers(world["ana"], marta):
         assert marker not in raw
-    assert "Comentario de" not in raw  # comments are not shown to the monitor either
     assert "student" not in raw
 
 
 def test_t_06_9_rf_062_the_monitors_session_views_carry_no_evaluation(
     world: dict[str, Any],
 ) -> None:
-    make_evaluation(world["session"], world["ana"], 1, comment="Comentario de Ana")
+    make_evaluation(world["session"], world["ana"], 1)
     client = client_for(world["sofia"])
 
     detail = json.dumps(client.get(session_url(world["session"])).json(), ensure_ascii=False)
@@ -305,13 +296,12 @@ def test_t_06_9_rf_062_the_monitors_session_views_carry_no_evaluation(
     for raw in (detail, listing):
         assert "evaluation" not in raw
         assert "rating" not in raw
-        assert "Comentario de Ana" not in raw
 
 
 def test_t_06_9_rf_062_the_monitor_cannot_read_evaluations_through_the_student_endpoints(
     world: dict[str, Any],
 ) -> None:
-    make_evaluation(world["session"], world["ana"], 1, comment="Comentario de Ana")
+    make_evaluation(world["session"], world["ana"], 1)
     client = client_for(world["sofia"])
 
     mine = client.get(MINE_URL)
@@ -325,12 +315,11 @@ def test_t_06_9_rf_062_the_monitor_cannot_read_evaluations_through_the_student_e
 
 def test_t_06_9_a_student_never_reads_another_students_evaluation(world: dict[str, Any]) -> None:
     other_session, marta = another_attended_session(world, 6, "marta@unal.edu.co")
-    make_evaluation(other_session, marta, 2, comment="Comentario de Marta")
+    make_evaluation(other_session, marta, 2)
     make_evaluation(world["session"], world["ana"], 5)
 
     for url in (MINE_URL, HISTORY_URL, PENDING_URL):
         raw = json.dumps(client_for(world["ana"]).get(url).json(), ensure_ascii=False)
-        assert "Comentario de Marta" not in raw
         for marker in identity_markers(marta):
             assert marker not in raw
 
@@ -389,13 +378,13 @@ def test_t_06_10_pending_has_no_n_plus_one(world: dict[str, Any]) -> None:
 
 
 def test_history_shows_the_students_own_evaluation(world: dict[str, Any]) -> None:
-    post(world["ana"], body(world, rating=4, comment="Muy útil."))
+    post(world["ana"], body(world, rating=4))
 
     response = client_for(world["ana"]).get(HISTORY_URL)
 
     evaluation = response.json()["results"][0]["evaluation"]
-    assert set(evaluation) == {"id", "rating", "comment", "created_at"}
-    assert (evaluation["rating"], evaluation["comment"]) == (4, "Muy útil.")
+    assert set(evaluation) == {"id", "rating", "created_at"}
+    assert evaluation["rating"] == 4
 
 
 def test_history_does_not_show_another_participants_evaluation(world: dict[str, Any]) -> None:
