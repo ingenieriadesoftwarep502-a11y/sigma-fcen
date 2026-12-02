@@ -93,3 +93,34 @@ class Material(models.Model):
 
     def __str__(self) -> str:
         return f"{self.subject.code} · {self.title}"
+
+
+class MaterialSettings(models.Model):
+    """The global switch of the material module, kept in a single row (id 1).
+
+    While it is off, only administrators reach the material endpoints. With no row yet the
+    module counts as enabled.
+    """
+
+    SINGLETON_ID = 1
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=SINGLETON_ID, editable=False)
+    is_enabled = models.BooleanField("material habilitado", default=True)
+    updated_at = models.DateTimeField("actualizado", auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        verbose_name = "configuración del material"
+        verbose_name_plural = "configuración del material"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(condition=models.Q(id=1), name="materials_settings_singleton"),
+        ]
+
+    def __str__(self) -> str:
+        return "Material habilitado" if self.is_enabled else "Material deshabilitado"

@@ -15,7 +15,9 @@ import MonitorSlots from "@/features/availability/components/monitor-slots";
 import { availableSlotsLabel, nextSlotLabel } from "@/features/availability/labels";
 import { useSession } from "@/features/auth/session/session-provider";
 import MonitorRating from "@/features/evaluations/components/monitor-rating";
+import MaterialGate from "@/features/materials/components/material-gate";
 import MaterialLibrary from "@/features/materials/components/material-library";
+import { useMaterialAccess } from "@/features/materials/material-switch";
 import { ApiError, requestErrorMessage } from "@/lib/api-client";
 import { SUBJECTS_PATH } from "@/lib/auth";
 import { getSubject, listSubjectMonitors, type Subject, type SubjectMonitor } from "@/lib/catalog";
@@ -257,7 +259,8 @@ function MonitorRoster({ subject, term }: RosterProps) {
  * One subject as a student sees it: what it is and two sections. Monitorías lists its
  * monitors of the current term, each opening its upcoming slots on demand, where a seat can
  * be booked (FASE-04). Material holds the documents and videos its monitors and teachers
- * published (FASE-07). Container: owns the subject and the current term.
+ * published (FASE-07), hidden while the administration keeps the module disabled.
+ * Container: owns the subject and the current term.
  */
 export default function SubjectDetail({ subjectId }: { subjectId: number }) {
   const { session } = useSession();
@@ -269,7 +272,11 @@ function Detail({ subjectId, userId }: { subjectId: number; userId: string }) {
   const { state, retry } = useSubjectData<Subject>(subjectId, loadSubject);
   const { terms, current, error: termsError } = useTerms();
   const pins = usePinnedSubjects(userId);
-  const [section, setSection] = useState<Section>("monitorias");
+  const [chosen, setChosen] = useState<Section>("monitorias");
+  const materialHidden = useMaterialAccess() === "disabled";
+  const sections = materialHidden ? SECTIONS.filter((item) => item.key !== "material") : SECTIONS;
+  // If the module is turned off while its tab is open, the page falls back to the monitors.
+  const section: Section = materialHidden ? "monitorias" : chosen;
   // The roster waits for the current term, so its slots never show another term's first.
   const termKnown = terms !== null || termsError !== null;
   const term = current?.code ?? null;
@@ -350,9 +357,9 @@ function Detail({ subjectId, userId }: { subjectId: number; userId: string }) {
           <TabList
             label="Secciones de la asignatura"
             idPrefix="subject-section"
-            tabs={SECTIONS}
+            tabs={sections}
             selected={section}
-            onSelect={setSection}
+            onSelect={setChosen}
           />
           <div
             role="tabpanel"
@@ -364,11 +371,13 @@ function Detail({ subjectId, userId }: { subjectId: number; userId: string }) {
               <MonitorRoster key={term ?? "all"} subject={state.data} term={term} />
             )}
             {section === "material" && (
-              <MaterialLibrary
-                subject={{ id: state.data.id, code: state.data.code, name: state.data.name }}
-                canUpload={false}
-                audience="student"
-              />
+              <MaterialGate>
+                <MaterialLibrary
+                  subject={{ id: state.data.id, code: state.data.code, name: state.data.name }}
+                  canUpload={false}
+                  audience="student"
+                />
+              </MaterialGate>
             )}
           </div>
         </>

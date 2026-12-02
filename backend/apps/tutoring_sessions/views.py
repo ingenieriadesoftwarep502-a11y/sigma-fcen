@@ -16,6 +16,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import Role, User
+from apps.materials.permissions import material_disabled
+from apps.materials.selectors import material_hidden_from
 from apps.reservations.models import Reservation
 from apps.tutoring_sessions.domain.rules import (
     AttendanceStatus,
@@ -34,6 +36,7 @@ from apps.tutoring_sessions.selectors import (
 )
 from apps.tutoring_sessions.serializers import (
     FULL_VIEW,
+    HIDE_MATERIALS,
     VIEWER,
     HistoryFilterSerializer,
     HistoryItemSerializer,
@@ -85,8 +88,14 @@ def _render(request: Request, session: TutoringSession) -> dict[str, Any]:
     full = sees_everything(user, session)
     if not full and not attended_by(user, session):
         raise exceptions.PermissionDenied(NOT_PARTICIPANT_MESSAGE)
-    context = {FULL_VIEW: full, VIEWER: user}
+    context = {FULL_VIEW: full, VIEWER: user, HIDE_MATERIALS: material_hidden_from(user)}
     return dict(TutoringSessionSerializer(session, context=context).data)
+
+
+def _refuse_hidden_material(user: User, links_material: bool) -> None:
+    """While the switch hides the material from `user`, they cannot change a session's links."""
+    if links_material and material_hidden_from(user):
+        raise material_disabled()
 
 
 class SessionCreateView(ProblemDetailsMixin, APIView):
@@ -102,6 +111,7 @@ class SessionCreateView(ProblemDetailsMixin, APIView):
         serializer = SessionCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        _refuse_hidden_material(_user(request), bool(data["material_ids"]))
         marks = [
             (mark["reservation_id"], AttendanceStatus(mark["attendance"]))
             for mark in data["attendance"]
@@ -137,6 +147,8 @@ class SessionDetailView(ProblemDetailsMixin, APIView):
         session = _session(pk)
         serializer = SessionUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        # Even an empty list would unlink material the user can no longer see.
+        _refuse_hidden_material(_user(request), "material_ids" in serializer.validated_data)
         _write(
             lambda: update_session(
                 session=session, actor=_user(request), changes=serializer.validated_data
@@ -151,6 +163,13 @@ class MySessionListView(ProblemDetailsMixin, generics.ListAPIView[TutoringSessio
 
     permission_classes = (IsAuthenticated,)
     serializer_class = TutoringSessionSerializer
+
+    def get_serializer_context(self) -> dict[str, Any]:
+        # Read once per request, not once per row.
+        return {
+            **super().get_serializer_context(),
+            HIDE_MATERIALS: material_hidden_from(_user(self.request)),
+        }
 
     def get_queryset(self) -> QuerySet[TutoringSession]:
         params = MineFilterSerializer(data=self.request.query_params)

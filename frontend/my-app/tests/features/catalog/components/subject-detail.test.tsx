@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionProvider } from "@/features/auth/session/session-provider";
 import SubjectDetail from "@/features/catalog/components/subject-detail";
+import { MaterialSwitchProvider } from "@/features/materials/material-switch";
 import { pinnedKey } from "@/features/catalog/pinned-subjects";
 import { ApiError } from "@/lib/api-client";
 import { getCurrentUser } from "@/lib/auth";
 import { NO_SLOT_SEARCH_FILTERS, searchSlots } from "@/lib/availability";
 import { getCurrentTerm, getSubject, listAllTerms, listSubjectMonitors } from "@/lib/catalog";
 import { getMonitorRating } from "@/lib/evaluations";
-import { listMaterials } from "@/lib/materials";
+import { getMaterialSettings, listMaterials } from "@/lib/materials";
 
 import { CALCULO_REF, INDIVIDUAL_SLOT, pageOf, TERM_1, TERM_2 } from "../../availability/fixtures";
 import { rating } from "../../evaluations/fixtures";
@@ -33,6 +34,7 @@ vi.mock("@/lib/catalog", async (importOriginal) => ({
 vi.mock("@/lib/materials", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/materials")>()),
   listMaterials: vi.fn(),
+  getMaterialSettings: vi.fn(),
 }));
 vi.mock("@/lib/evaluations", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/evaluations")>()),
@@ -130,6 +132,24 @@ describe("SubjectDetail", () => {
     expect(await screen.findByRole("heading", { name: "Material de apoyo" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Subir documento/ })).not.toBeInTheDocument();
     expect(listMaterials).toHaveBeenCalledWith(1, "DOCUMENT", 1, expect.any(AbortSignal));
+  });
+
+  it("hides the material section while the administration keeps it disabled", async () => {
+    vi.mocked(getMaterialSettings).mockResolvedValue({ enabled: false, updated_at: null });
+    render(
+      <SessionProvider>
+        <MaterialSwitchProvider>
+          <SubjectDetail subjectId={1} />
+        </MaterialSwitchProvider>
+      </SessionProvider>,
+    );
+
+    await screen.findByRole("heading", { name: "Cálculo diferencial", level: 1 });
+    await waitFor(() =>
+      expect(screen.queryByRole("tab", { name: "Material" })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("tab", { name: "Monitorías" })).toHaveAttribute("aria-selected", "true");
+    expect(listMaterials).not.toHaveBeenCalled();
   });
 
   it("lists the monitors of the current term, soonest available first", async () => {

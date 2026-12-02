@@ -13,7 +13,7 @@ from apps.materials.domain.rules import (
     MaterialKind,
     extension_of,
 )
-from apps.materials.models import Material
+from apps.materials.models import Material, MaterialSettings
 from apps.materials.selectors import can_remove
 
 MAX_URL_LENGTH = 500
@@ -115,3 +115,25 @@ class UploadableSubjectSerializer(serializers.Serializer[Subject]):
     )
     document_count = serializers.IntegerField()
     video_count = serializers.IntegerField()
+
+
+class MaterialSettingsSerializer(serializers.ModelSerializer[MaterialSettings]):
+    """The global switch of the material module, as anyone signed in reads it."""
+
+    enabled = serializers.BooleanField(
+        source="is_enabled",
+        read_only=True,
+        help_text="Si es falso, solo los administradores acceden al material.",
+    )
+    updated_at = serializers.DateTimeField(read_only=True, allow_null=True)
+
+    class Meta:
+        model = MaterialSettings
+        fields: ClassVar[list[str]] = ["enabled", "updated_at"]
+        read_only_fields = fields
+
+
+class MaterialSettingsUpdateSerializer(serializers.Serializer[dict[str, Any]]):
+    enabled = serializers.BooleanField(
+        help_text="Habilita (true) o deshabilita (false) el material."
+    )

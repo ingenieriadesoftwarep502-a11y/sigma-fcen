@@ -27,6 +27,7 @@ import {
   youtubeWatchUrl,
 } from "@/lib/materials";
 
+import { useReportMaterialDisabled } from "../material-switch";
 import { DocumentForm, VideoForm } from "./material-forms";
 import styles from "./material-library.module.css";
 
@@ -49,11 +50,13 @@ function countLabel(count: number, one: string, many: string): string {
 /**
  * Every material of one kind for the subject. A new `version` reloads it from the first page;
  * `loadMore` appends the next one. Until the answer for the current key arrives, it is loading.
+ * A refusal because the module was disabled meanwhile is passed on to the material switch.
  */
 function useShelf(subjectId: number, kind: MaterialKind, version: number) {
   const key = `${subjectId}:${kind}:${version}`;
   const [loaded, setLoaded] = useState<{ key: string; shelf: Shelf } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const reportDisabled = useReportMaterialDisabled();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -73,12 +76,13 @@ function useShelf(subjectId: number, kind: MaterialKind, version: number) {
       },
       (error: unknown) => {
         if (!controller.signal.aborted) {
+          reportDisabled(error);
           setLoaded({ key, shelf: { status: "error", message: requestErrorMessage(error) } });
         }
       },
     );
     return () => controller.abort();
-  }, [subjectId, kind, key]);
+  }, [subjectId, kind, key, reportDisabled]);
 
   const shelf: Shelf = loaded?.key === key ? loaded.shelf : { status: "loading" };
 
@@ -98,6 +102,7 @@ function useShelf(subjectId: number, kind: MaterialKind, version: number) {
         },
       });
     } catch (error) {
+      reportDisabled(error);
       setLoaded({ key, shelf: { status: "error", message: requestErrorMessage(error) } });
     } finally {
       setLoadingMore(false);

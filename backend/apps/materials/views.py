@@ -1,6 +1,8 @@
 """HTTP endpoints of the materials context (FASE-07 §4).
 
-Every error answers in the SAD §6.3 format: rules 400, authorization 403, size 413.
+Every error answers in the SAD §6.3 format: rules 400, authorization 403, size 413. While
+an administrator keeps the module off, every material view answers 403 `material_disabled`
+to everyone else (`MaterialModuleEnabled`); the switch itself stays readable.
 """
 
 from collections.abc import Callable
@@ -13,6 +15,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import exceptions, generics, serializers, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -26,14 +29,23 @@ from apps.materials.domain.rules import (
     MaterialTooLargeError,
 )
 from apps.materials.models import Material
-from apps.materials.selectors import materials_with_details, subject_materials, uploadable_subjects
+from apps.materials.permissions import MaterialModuleEnabled
+from apps.materials.selectors import (
+    material_settings,
+    materials_with_details,
+    subject_materials,
+    uploadable_subjects,
+)
 from apps.materials.serializers import (
     MaterialCreateSerializer,
     MaterialFilterSerializer,
     MaterialSerializer,
+    MaterialSettingsSerializer,
+    MaterialSettingsUpdateSerializer,
     UploadableSubjectSerializer,
 )
-from apps.materials.services import add_material, remove_material
+from apps.materials.services import add_material, remove_material, set_material_module_enabled
+from shared.permissions import IsAdminOrReadOnly
 from shared.problems import ProblemDetailsMixin
 
 T = TypeVar("T")
@@ -76,13 +88,19 @@ def _active(pk: UUID) -> Material:
     return material
 
 
+class MaterialModuleView(ProblemDetailsMixin, APIView):
+    """A view of the material module: signed in, and only admins while the module is off."""
+
+    permission_classes = (IsAuthenticated, MaterialModuleEnabled)
+
+
 def _context(request: Request) -> dict[str, Any]:
     """Who is reading, with their admin role resolved once for the whole page."""
     return {"request": request, "is_admin": _user(request).has_role(Role.Code.ADMIN)}
 
 
 @extend_schema_view(get=extend_schema(parameters=[MaterialFilterSerializer]))
-class MaterialListCreateView(ProblemDetailsMixin, generics.ListAPIView[Material]):
+class MaterialListCreateView(MaterialModuleView, generics.ListAPIView[Material]):
     """The repository of a subject (CA-HU08-4) and the upload into it (CA-HU08-1)."""
 
     serializer_class = MaterialSerializer
@@ -125,7 +143,7 @@ class MaterialListCreateView(ProblemDetailsMixin, generics.ListAPIView[Material]
         return Response(body, status=status.HTTP_201_CREATED)
 
 
-class MaterialDetailView(ProblemDetailsMixin, APIView):
+class MaterialDetailView(MaterialModuleView):
     """The author or an administrator removes material; it only stops being listed."""
 
     @extend_schema(responses={204: None, 403: PROBLEM, 404: PROBLEM})
@@ -135,13 +153,14 @@ class MaterialDetailView(ProblemDetailsMixin, APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class MaterialDownloadView(ProblemDetailsMixin, APIView):
+class MaterialDownloadView(MaterialModuleView):
     """A document, for anyone signed in (CA-HU08-4, RNF-SEC-003). Videos play from YouTube."""
 
     @extend_schema(
         responses={
             (200, "application/octet-stream"): OpenApiTypes.BINARY,
             401: PROBLEM,
+            403: PROBLEM,
             404: PROBLEM,
         }
     )
@@ -165,10 +184,35 @@ class MaterialDownloadView(ProblemDetailsMixin, APIView):
         return response
 
 
-class UploadableSubjectListView(ProblemDetailsMixin, APIView):
+class UploadableSubjectListView(MaterialModuleView):
     """Where the signed-in user may add material, with what each subject already holds."""
 
-    @extend_schema(responses={200: UploadableSubjectSerializer(many=True)})
+    @extend_schema(responses={200: UploadableSubjectSerializer(many=True), 403: PROBLEM})
     def get(self, request: Request) -> Response:
         subjects = uploadable_subjects(_user(request))
         return Response(UploadableSubjectSerializer(subjects, many=True).data)  # type: ignore[arg-type]
+
+
+class MaterialSettingsView(ProblemDetailsMixin, APIView):
+    """The global switch of the material module: anyone signed in reads it, admins change it.
+
+    It is not a material view, so it stays readable while the module is off.
+    """
+
+    permission_classes = (IsAdminOrReadOnly,)
+
+    @extend_schema(responses={200: MaterialSettingsSerializer})
+    def get(self, request: Request) -> Response:
+        return Response(MaterialSettingsSerializer(material_settings()).data)
+
+    @extend_schema(
+        request=MaterialSettingsUpdateSerializer,
+        responses={200: MaterialSettingsSerializer, 400: PROBLEM, 403: PROBLEM},
+    )
+    def put(self, request: Request) -> Response:
+        serializer = MaterialSettingsUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        updated = set_material_module_enabled(
+            actor=_user(request), enabled=serializer.validated_data["enabled"]
+        )
+        return Response(MaterialSettingsSerializer(updated).data)
