@@ -70,6 +70,7 @@ Todos de solo lectura y solo para administrador. Las fórmulas están en ADR-013
 | `GET` | `/api/v1/analytics/dashboard/` | `term`, `subject`, `date_from`, `date_to` | Período y avance, M1 sesiones, M2 estudiantes, M3 desglose de reservas y demanda por asignatura, M4 horarios, M5 valoración, M6 totales de horas |
 | `GET` | `/api/v1/analytics/compliance/` | `term`, `subject`, `status` | Una fila por asignación: horas comprometidas, cumplidas, faltantes, esperadas a hoy, programadas, % y estado; sesiones, estudiantes, franjas por registrar y valoración |
 | `GET` | `/api/v1/analytics/export/` | los de `dashboard/` | `.xlsx` con las hojas Resumen, Cumplimiento, Demanda por asignatura y Horarios (RF-092) |
+| `GET` | `/api/v1/analytics/compliance/mine/` | `term` | **Solo monitor (RF-093, 2026-12-06):** sus propias asignaciones con horas comprometidas, cumplidas, faltantes, esperadas a hoy y programadas, porcentaje, estado y franjas por registrar; sin valoración ni identidad |
 
 Sin `term` se usa el período actual. Las fechas son días completos en hora de Bogotá y no afectan al cumplimiento, que siempre cubre el período completo (RN-010.5).
 

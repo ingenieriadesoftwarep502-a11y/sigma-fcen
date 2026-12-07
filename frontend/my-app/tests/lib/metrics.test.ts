@@ -4,6 +4,7 @@ import {
   exportMetrics,
   getMetricsDashboard,
   listMonitorCompliance,
+  listMyCompliance,
   NO_METRICS_FILTERS,
 } from "@/lib/metrics";
 
@@ -78,5 +79,15 @@ describe("administrative metrics API (FASE-09)", () => {
     fetchMock.mockResolvedValueOnce(new Response(new Blob(["xlsx"])));
 
     expect((await exportMetrics(NO_METRICS_FILTERS)).filename).toBe("metricas.xlsx");
+  });
+
+  it("reads the monitor's own compliance of a term, or of the current one (RF-093)", async () => {
+    await listMyCompliance("2026-1");
+    await listMyCompliance(null);
+
+    expect(requestedUrls()).toEqual([
+      `${BASE_URL}/analytics/compliance/mine/?term=2026-1`,
+      `${BASE_URL}/analytics/compliance/mine/`,
+    ]);
   });
 });

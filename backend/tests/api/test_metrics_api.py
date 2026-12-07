@@ -14,7 +14,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from openpyxl import load_workbook
 
-from apps.academics.models import AcademicTerm, Subject
+from apps.academics.models import AcademicTerm, MonitorAssignment, Subject
 from apps.accounts.models import Role, User
 from apps.availability.domain.rules import LOCAL_TZ
 from apps.availability.models import AvailabilitySlot
@@ -515,3 +515,101 @@ def test_rf_092_export_neutralizes_formulas(world: dict[str, Any]) -> None:
 def test_upcoming_slot_is_in_the_future(world: dict[str, Any]) -> None:
     # Guard of the scenario: the "scheduled" figure depends on it.
     assert timezone.now() < SLOT_START
+
+
+# --- RF-093 · a monitor's own compliance (confirmed 2026-12-06) ---------------------------
+
+MINE_URL = f"{BASE}/compliance/mine/"
+OWN_KEYS = {
+    "assignment_id",
+    "subject",
+    "term",
+    "committed_hours",
+    "fulfilled_hours",
+    "remaining_hours",
+    "expected_hours",
+    "scheduled_hours",
+    "compliance_pct",
+    "status",
+    "session_count",
+    "students_attended",
+    "unrecorded_slots",
+}
+
+
+def test_rf_093_a_monitor_reads_only_their_own_compliance(world: dict[str, Any]) -> None:
+    rows = ok(get(world["sofia"], MINE_URL))
+
+    assert [row["subject"]["code"] for row in rows] == ["1000004"]
+    # The same figures the administrator reads (computed by hand in `world`).
+    assert rows[0] == {
+        "assignment_id": MonitorAssignment.objects.get(monitor=world["sofia"]).pk,
+        "subject": {"id": world["calculo"].pk, "code": "1000004", "name": "Cálculo Diferencial"},
+        "term": "2026-2",
+        "committed_hours": 10,
+        "fulfilled_hours": 2.75,
+        "remaining_hours": 7.25,
+        "expected_hours": 3.0,
+        "scheduled_hours": 1.0,
+        "compliance_pct": 27.5,
+        "status": "BEHIND",
+        "session_count": 3,
+        "students_attended": 2,
+        "unrecorded_slots": 0,
+    }
+
+
+def test_rf_093_own_rows_carry_no_rating_nor_identity(world: dict[str, Any]) -> None:
+    # RF-062: ratings sliced by subject could expose a single evaluation; they stay out.
+    rows = ok(get(world["juan"], MINE_URL))
+
+    assert set(rows[0]) == OWN_KEYS
+    assert (rows[0]["status"], rows[0]["unrecorded_slots"]) == ("ON_TRACK", 1)
+
+
+def test_rf_093_defaults_to_the_current_term_and_reads_another_on_request(
+    world: dict[str, Any],
+) -> None:
+    current = ok(get(world["juan"], MINE_URL))
+    previous = ok(get(world["juan"], MINE_URL, {"term": "2026-1"}))
+
+    assert [row["subject"]["code"] for row in current] == ["1000003"]
+    assert [(row["subject"]["code"], row["fulfilled_hours"]) for row in previous] == [
+        ("1000019", 1.0)
+    ]
+
+
+def test_rf_093_a_monitor_without_assignments_gets_an_empty_list(world: dict[str, Any]) -> None:
+    newcomer = make_user("nuevo.monitor@unal.edu.co", Role.Code.MONITOR)
+
+    assert ok(get(newcomer, MINE_URL)) == []
+
+
+@pytest.mark.parametrize("role", [Role.Code.STUDENT, Role.Code.TEACHER, Role.Code.ADMIN])
+def test_rf_093_only_monitors_read_their_compliance(world: dict[str, Any], role: str) -> None:
+    user = make_user(f"{role.lower()}.y@unal.edu.co", role)
+
+    assert get(user, MINE_URL).status_code == 403
+
+
+def test_rf_093_unknown_term_answers_400(world: dict[str, Any]) -> None:
+    response = get(world["sofia"], MINE_URL, {"term": "1999-9"})
+
+    assert response.status_code == 400
+    assert "term" in str(response.json())
+
+
+def test_rf_093_query_count_does_not_grow_with_assignments(world: dict[str, Any]) -> None:
+    sofia = world["sofia"]
+    with CaptureQueriesContext(connection) as before:
+        ok(get(sofia, MINE_URL))
+    for n in range(3):
+        subject = make_subject(f"300000{n}", f"Otra {n}")
+        make_assignment(sofia, subject, world["term"], committed_hours=2)
+        held(sofia, subject, world["term"], 70 + n, [(world["ana"], ATTENDED)])
+
+    with CaptureQueriesContext(connection) as after:
+        rows = ok(get(sofia, MINE_URL))
+
+    assert len(rows) == 4
+    assert len(after) == len(before)

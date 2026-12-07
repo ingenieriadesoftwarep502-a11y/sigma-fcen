@@ -97,6 +97,38 @@ class MonitorComplianceSerializer(serializers.Serializer[Any]):
     rating = RatingSerializer()
 
 
+class OwnComplianceFilterSerializer(serializers.Serializer[dict[str, Any]]):
+    term = serializers.SlugRelatedField(
+        slug_field="code",
+        queryset=AcademicTerm.objects.all(),
+        required=False,
+        error_messages={"does_not_exist": UNKNOWN_TERM_MESSAGE},
+        help_text="Código del período; por defecto, el actual.",
+    )
+
+
+class OwnComplianceSerializer(serializers.Serializer[Any]):
+    """RF-093: a monitor's own compliance. No rating (RF-062) and no identity: it is theirs."""
+
+    assignment_id = serializers.IntegerField(source="assignment.pk")
+    subject = SubjectReferenceSerializer(source="assignment.subject")
+    term = serializers.CharField(source="assignment.term.code")
+    committed_hours = serializers.IntegerField(help_text="Horas comprometidas en el período.")
+    fulfilled_hours = serializers.FloatField(
+        help_text="Σ duración de las sesiones registradas / 60."
+    )
+    remaining_hours = serializers.FloatField(help_text="máx(comprometidas - cumplidas, 0).")
+    expected_hours = serializers.FloatField(help_text="Horas que deberías llevar a hoy.")
+    scheduled_hours = serializers.FloatField(help_text="Horas de franjas futuras no canceladas.")
+    compliance_pct = serializers.FloatField(help_text="cumplidas / comprometidas x 100.")
+    status = serializers.ChoiceField(choices=[status.value for status in ComplianceStatus])
+    session_count = serializers.IntegerField(help_text="Sesiones registradas.")
+    students_attended = serializers.IntegerField(help_text="Estudiantes distintos que asistieron.")
+    unrecorded_slots = serializers.IntegerField(
+        help_text="Franjas terminadas con reservas confirmadas y sin sesión registrada."
+    )
+
+
 # --- Dashboard (M1 to M6) --------------------------------------------------------------------
 
 

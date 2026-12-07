@@ -32,6 +32,7 @@ from django.db.models.functions import Coalesce, ExtractHour, ExtractIsoWeekDay
 from django.utils import timezone
 
 from apps.academics.models import AcademicTerm, MonitorAssignment, Subject
+from apps.accounts.models import User
 from apps.analytics.domain.metrics import (
     MINUTES_PER_HOUR,
     ComplianceStatus,
@@ -182,7 +183,9 @@ def _same_assignment(prefix: str) -> dict[str, Any]:
     }
 
 
-def _annotated_assignments(scope: MetricsScope, now: datetime) -> QuerySet[MonitorAssignment]:
+def _annotated_assignments(
+    scope: MetricsScope, now: datetime, monitor: User | None = None
+) -> QuerySet[MonitorAssignment]:
     sessions = TutoringSession.objects.filter(**_same_assignment("slot__"))
     attended = SessionAttendance.objects.filter(
         attendance=ATTENDED, **_same_assignment("session__slot__")
@@ -197,35 +200,34 @@ def _annotated_assignments(scope: MetricsScope, now: datetime) -> QuerySet[Monit
         Exists(live_seat)
     )
     integer, duration = IntegerField(), DurationField()
-    return (
-        _assignments(scope)
-        .select_related("monitor", "subject", "term")
-        .annotate(
-            fulfilled_minutes=Coalesce(
-                _correlated(sessions, "slot__term_id", Sum("duration_minutes"), integer), 0
+    assignments = _assignments(scope)
+    if monitor is not None:
+        assignments = assignments.filter(monitor=monitor)
+    return assignments.select_related("monitor", "subject", "term").annotate(
+        fulfilled_minutes=Coalesce(
+            _correlated(sessions, "slot__term_id", Sum("duration_minutes"), integer), 0
+        ),
+        session_count=Coalesce(_correlated(sessions, "slot__term_id", Count("pk"), integer), 0),
+        students_attended=Coalesce(
+            _correlated(
+                attended,
+                "session__slot__term_id",
+                Count("reservation__student_id", distinct=True),
+                integer,
             ),
-            session_count=Coalesce(_correlated(sessions, "slot__term_id", Count("pk"), integer), 0),
-            students_attended=Coalesce(
-                _correlated(
-                    attended,
-                    "session__slot__term_id",
-                    Count("reservation__student_id", distinct=True),
-                    integer,
-                ),
-                0,
-            ),
-            scheduled=Coalesce(
-                _correlated(own_slots.filter(starts_at__gt=now), "term_id", Sum(length), duration),
-                Value(timedelta(0)),
-            ),
-            unrecorded_slots=Coalesce(_correlated(unrecorded, "term_id", Count("pk"), integer), 0),
-            rating_average=_correlated(
-                evaluations, "session__slot__term_id", Avg("rating"), FloatField()
-            ),
-            rating_count=Coalesce(
-                _correlated(evaluations, "session__slot__term_id", Count("pk"), integer), 0
-            ),
-        )
+            0,
+        ),
+        scheduled=Coalesce(
+            _correlated(own_slots.filter(starts_at__gt=now), "term_id", Sum(length), duration),
+            Value(timedelta(0)),
+        ),
+        unrecorded_slots=Coalesce(_correlated(unrecorded, "term_id", Count("pk"), integer), 0),
+        rating_average=_correlated(
+            evaluations, "session__slot__term_id", Avg("rating"), FloatField()
+        ),
+        rating_count=Coalesce(
+            _correlated(evaluations, "session__slot__term_id", Count("pk"), integer), 0
+        ),
     )
 
 
@@ -239,12 +241,17 @@ def monitor_compliance(
     *,
     status: ComplianceStatus | None = None,
     now: datetime | None = None,
+    monitor: User | None = None,
 ) -> list[MonitorCompliance]:
-    """M6 for every assignment of the term (and subject), lowest compliance first."""
+    """M6 for every assignment of the term (and subject), lowest compliance first.
+
+    With `monitor`, only that monitor's assignments (RF-093): the same formula they and the
+    administrator read, so both always see the same figures.
+    """
     now = now or timezone.now()
     progress = scope.progress
     rows = []
-    for assignment in _annotated_assignments(scope, now):
+    for assignment in _annotated_assignments(scope, now, monitor):
         figures: Any = assignment
         result = compliance(
             committed_hours=assignment.committed_hours,

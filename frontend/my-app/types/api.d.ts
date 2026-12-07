@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/compliance/mine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description RF-093: the signed-in monitor's own hours, per assignment of a term (default: current). */
+        get: operations["analytics_compliance_mine_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/dashboard/": {
         parameters: {
             query?: never;
@@ -1211,6 +1228,13 @@ export interface components {
             monitor_assignments: number;
             committed_hours_total: number;
         };
+        /**
+         * @description * `COMPLETED` - COMPLETED
+         *     * `ON_TRACK` - ON_TRACK
+         *     * `BEHIND` - BEHIND
+         * @enum {string}
+         */
+        ComplianceStatusEnum: "COMPLETED" | "ON_TRACK" | "BEHIND";
         Course: {
             readonly id: number;
             readonly subject: components["schemas"]["SubjectSummary"];
@@ -1496,7 +1520,7 @@ export interface components {
              * @description cumplidas / comprometidas x 100.
              */
             compliance_pct: number;
-            status: components["schemas"]["MonitorComplianceStatusEnum"];
+            status: components["schemas"]["ComplianceStatusEnum"];
             /** @description Sesiones registradas. */
             session_count: number;
             /** @description Estudiantes distintos que asistieron. */
@@ -1505,13 +1529,6 @@ export interface components {
             unrecorded_slots: number;
             rating: components["schemas"]["Rating"];
         };
-        /**
-         * @description * `COMPLETED` - COMPLETED
-         *     * `ON_TRACK` - ON_TRACK
-         *     * `BEHIND` - BEHIND
-         * @enum {string}
-         */
-        MonitorComplianceStatusEnum: "COMPLETED" | "ON_TRACK" | "BEHIND";
         MonitorIdentity: {
             /** Format: uuid */
             id: string;
@@ -1562,6 +1579,46 @@ export interface components {
             completed: number;
             on_track: number;
             behind: number;
+        };
+        /** @description RF-093: a monitor's own compliance. No rating (RF-062) and no identity: it is theirs. */
+        OwnCompliance: {
+            assignment_id: number;
+            subject: components["schemas"]["SubjectReference"];
+            term: string;
+            /** @description Horas comprometidas en el período. */
+            committed_hours: number;
+            /**
+             * Format: double
+             * @description Σ duración de las sesiones registradas / 60.
+             */
+            fulfilled_hours: number;
+            /**
+             * Format: double
+             * @description máx(comprometidas - cumplidas, 0).
+             */
+            remaining_hours: number;
+            /**
+             * Format: double
+             * @description Horas que deberías llevar a hoy.
+             */
+            expected_hours: number;
+            /**
+             * Format: double
+             * @description Horas de franjas futuras no canceladas.
+             */
+            scheduled_hours: number;
+            /**
+             * Format: double
+             * @description cumplidas / comprometidas x 100.
+             */
+            compliance_pct: number;
+            status: components["schemas"]["ComplianceStatusEnum"];
+            /** @description Sesiones registradas. */
+            session_count: number;
+            /** @description Estudiantes distintos que asistieron. */
+            students_attended: number;
+            /** @description Franjas terminadas con reservas confirmadas y sin sesión registrada. */
+            unrecorded_slots: number;
         };
         PaginatedAcademicTermList: {
             /** @example 123 */
@@ -2417,6 +2474,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonitorCompliance"][];
+                };
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error en el formato de SAD §6.3 (type, title, detail…). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    analytics_compliance_mine_list: {
+        parameters: {
+            query?: {
+                /** @description Código del período; por defecto, el actual. */
+                term?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnCompliance"][];
                 };
             };
             /** @description Error en el formato de SAD §6.3 (type, title, detail…). */

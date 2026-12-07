@@ -1,9 +1,10 @@
-"""HTTP endpoints of the administrative metrics (FASE-09 §5, HU-10, RF-090 to RF-092).
+"""HTTP endpoints of the administrative metrics (FASE-09 §5, HU-10, RF-090 to RF-093).
 
-Read-only and for the ADMIN role only (CA-HU10-4, RN-010.3). Errors follow SAD §6.3.
+Read-only. ADMIN role only (CA-HU10-4, RN-010.3), except a monitor's own compliance (RF-093).
+Errors follow SAD §6.3.
 """
 
-from typing import Any
+from typing import Any, cast
 
 from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
@@ -15,6 +16,7 @@ from rest_framework.views import APIView
 
 from apps.academics.selectors import current_term
 from apps.accounts.exports import XLSX_CONTENT_TYPE
+from apps.accounts.models import User
 from apps.analytics.domain.metrics import ComplianceStatus
 from apps.analytics.domain.rules import TeachingRuleError, local_day_bounds
 from apps.analytics.exports import build_metrics_workbook, export_filename
@@ -24,8 +26,10 @@ from apps.analytics.metrics_serializers import (
     DashboardSerializer,
     MetricsFilterSerializer,
     MonitorComplianceSerializer,
+    OwnComplianceFilterSerializer,
+    OwnComplianceSerializer,
 )
-from shared.permissions import IsAdmin
+from shared.permissions import IsAdmin, IsMonitor
 from shared.problems import ProblemDetailsMixin
 
 PROBLEM = OpenApiResponse(description="Error en el formato de SAD §6.3 (type, title, detail…).")
@@ -85,6 +89,22 @@ class MonitorComplianceView(ProblemDetailsMixin, APIView):
             _scope(params), status=ComplianceStatus(status) if status else None
         )
         return Response(MonitorComplianceSerializer(rows, many=True).data)
+
+
+class OwnComplianceView(ProblemDetailsMixin, APIView):
+    """RF-093: the signed-in monitor's own hours, per assignment of a term (default: current)."""
+
+    permission_classes = (IsMonitor,)
+
+    @extend_schema(
+        parameters=[OwnComplianceFilterSerializer],
+        responses={200: OwnComplianceSerializer(many=True), 400: PROBLEM, 403: PROBLEM},
+    )
+    def get(self, request: Request) -> Response:
+        params = _params(request, OwnComplianceFilterSerializer)
+        scope = MetricsScope(term=params.get("term") or current_term())
+        rows = monitor_compliance(scope, monitor=cast(User, request.user))
+        return Response(OwnComplianceSerializer(rows, many=True).data)
 
 
 class MetricsExportView(ProblemDetailsMixin, APIView):
