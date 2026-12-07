@@ -10,6 +10,7 @@ import {
   HOME_PATH,
   homePathFor,
   MATERIALS_PATH,
+  METRICS_ADMIN_PATH,
   MY_MONITORING_PATH,
   MY_RESERVATIONS_PATH,
   type RoleCode,
@@ -58,6 +59,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // Teachers reach their subject's material from the workspace.
   { href: MATERIALS_PATH, label: "Material", icon: "folder", roles: ["MONITOR"], material: true },
   { href: CATALOG_ADMIN_PATH, label: "Catálogo", icon: "catalog", roles: ["ADMIN"] },
+  { href: METRICS_ADMIN_PATH, label: "Métricas", icon: "chart", roles: ["ADMIN"] },
   { href: USERS_ADMIN_PATH, label: "Usuarios", icon: "users", roles: ["ADMIN"] },
   { href: SETTINGS_ADMIN_PATH, label: "Configuración", icon: "settings", roles: ["ADMIN"] },
 ];

@@ -416,14 +416,16 @@ Catálogo normativo. **Cada regla exige al menos dos pruebas: camino feliz y vio
 | 009.1 | El docente solo ve información de sus propios cursos; una sesión es de un curso cuando su franja tiene la asignatura y el período del curso | `[CONFIRMADO]` 2026-11-10 (FASE-08) |
 | 009.2 | Las dificultades frecuentes se calculan agrupando `Topic` por frecuencia (número de sesiones descendente; empate por nombre y luego id) | `[CONFIRMADO]` 2026-11-10 (RF-083, opción A) |
 
-### RN-010 · Métricas · `[PENDIENTE]` ADR-013
+### RN-010 · Métricas · `[CONFIRMADO]` ADR-013 (2026-12-02)
 
 | # | Regla | Estado |
 |---|---|---|
-| 010.1 | Las métricas solo consideran sesiones `COMPLETED`, salvo indicación contraria | `[PENDIENTE]` |
-| 010.2 | Un período sin datos devuelve cero, no error | `[PROPUESTA]` |
-| 010.3 | Las métricas son de solo lectura: no modifican datos operativos | `[PROPUESTA]` |
-| 010.4 | Fórmulas exactas de las seis métricas | `[PENDIENTE]` |
+| 010.1 | Una sesión o reserva entra en una métrica según su franja (asignatura, período y fecha de inicio en hora de Bogotá). La demanda excluye las reservas `CANCELLED`; las monitorías realizadas cuentan toda sesión registrada, con desglose de asistencia | `[CONFIRMADO]` 2026-12-02 |
+| 010.2 | Un período sin datos devuelve cero, no error ni nulos (salvo la valoración, que devuelve "sin datos suficientes") | `[CONFIRMADO]` 2026-12-02 |
+| 010.3 | Las métricas son de solo lectura: no modifican datos operativos | `[CONFIRMADO]` 2026-12-02 |
+| 010.4 | Fórmulas exactas de las seis métricas: ADR-013 | `[CONFIRMADO]` 2026-12-02 |
+| 010.5 | `committed_hours` es el total del período; el cumplimiento se mide siempre sobre el período completo | `[CONFIRMADO]` 2026-12-02 |
+| 010.6 | Un monitor solo ve el cumplimiento de sus propias asignaciones, calculado con la misma fórmula que ve el administrador; nunca ve valoraciones por asignatura (RF-062) | `[CONFIRMADO]` 2026-12-06 (RF-093) |
 
 ---
 

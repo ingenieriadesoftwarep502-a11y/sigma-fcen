@@ -5,8 +5,8 @@
 | Sprint | 9 (semanas 19–20) |
 | Historias | Ninguna — fase de cierre y calidad |
 | Puntos | 0 |
-| Estado | **Bloqueada** |
-| ADR bloqueantes | ADR-014, ADR-015 |
+| Estado | **En curso** — despliegue preparado; resto del endurecimiento pendiente |
+| ADR bloqueantes | Ninguno (ADR-014 y ADR-015 confirmados el 2026-12-02) |
 | Requisitos | RNF-SEC-\*, RNF-OBS-001, RNF-ACC-001, RNF-OPS-001, RNF-INT-001 |
 
 ---
@@ -22,8 +22,8 @@ Llevar el sistema de "funciona en la máquina del equipo" a "funciona en producc
 ## 2. Gate de entrada
 
 - [ ] FASE-01 a FASE-09 cerradas con sus DoD
-- [ ] **ADR-014 cerrado** — proveedor y estrategia de despliegue
-- [ ] **ADR-015 resuelto** — integración institucional confirmada o declarada fuera de alcance por escrito
+- [x] **ADR-014 cerrado** — Vercel + Railway + Neon (2026-12-02)
+- [x] **ADR-015 resuelto** — fuera de alcance de la versión 1 (2026-12-02)
 
 > Si no hay respuesta de la Dirección de Tecnología, ADR-015 se cierra como "fuera de alcance de la versión 1" con esa justificación explícita. Un ADR sin respuesta **no** se deja abierto indefinidamente: se cierra con una decisión documentada.
 
@@ -129,8 +129,8 @@ npx lighthouse <url> --only-categories=accessibility,performance
 
 ## 6. Definition of Done
 
-- [ ] ADR-014 cerrado; ADR-015 cerrado o declarado fuera de alcance por escrito.
-- [ ] `python manage.py check --deploy` sin advertencias.
+- [x] ADR-014 cerrado; ADR-015 cerrado o declarado fuera de alcance por escrito.
+- [x] `python manage.py check --deploy` sin advertencias (W005 y W021 silenciadas con justificación: el dominio `*.up.railway.app` no es nuestro).
 - [ ] HTTPS activo con cabeceras de seguridad verificadas.
 - [ ] Sin vulnerabilidades altas en dependencias.
 - [ ] Matriz completa rol × endpoint, probada.

@@ -32,27 +32,11 @@ Cerrada el 2026-09-27. ADR-007, ADR-008 y ADR-009 están confirmados y registrad
 
 ---
 
-ADR-010 cerrado el 2026-10-11 y ADR-011 cerrado el 2026-10-19; ambos registrados en [§2](#2-decisiones-cerradas). Siguen abiertos los ADR de esta tanda que se listan a continuación.
+ADR-010 cerrado el 2026-10-11 y ADR-011 cerrado el 2026-10-19; ambos registrados en [§2](#2-decisiones-cerradas).
 
 ---
 
-#### ADR-013 · Definición exacta de las métricas administrativas
-
-- **Estado:** `[PENDIENTE]`
-- **Bloquea:** FASE-09, HU-10
-- **Contexto:** HU-10 vale 13 puntos y es la historia más grande del backlog. Sin fórmulas explícitas, cada número del panel sería una interpretación del implementador.
-- **Confirmación parcial (2026-11-10, dueño de producto, gate de FASE-06):** para la valoración de monitores quedan confirmadas la **escala entera de 1 a 5** y el **mínimo de 2 evaluaciones** para publicar el promedio; con menos se muestra "sin datos suficientes". Esto desbloquea FASE-06. Las demás métricas siguen `[PENDIENTE]` y el ADR continúa abierto para FASE-09.
-
-| Métrica | Fórmula propuesta | Duda a resolver |
-|---|---|---|
-| Monitorías realizadas | Conteo de sesiones con estado `COMPLETED` en el rango | ¿Cuentan las sesiones con inasistencia del estudiante? |
-| Demanda por asignatura | Conteo de reservas creadas, agrupado por asignatura | ¿Reservas creadas o reservas efectivamente atendidas? |
-| Horarios de mayor demanda | Conteo de reservas agrupado por día de semana y hora | ¿Se incluyen las canceladas? |
-| Valoración de monitores | Promedio de calificaciones en escala entera 1–5, publicado a partir de 2 evaluaciones | `[CONFIRMADO]` 2026-11-10 (FASE-06) |
-| Estudiantes atendidos | Conteo distinto de estudiantes con al menos una sesión `COMPLETED` | — |
-| Cumplimiento del programa | Horas atendidas / horas comprometidas por el monitor | ¿Dónde se registran las horas comprometidas? |
-
-- **Pregunta:** ¿Puedes validar las cinco fórmulas restantes y responder las dudas de la columna derecha?
+ADR-013 cerrado el 2026-12-02 y registrado en [§2](#2-decisiones-cerradas).
 
 ---
 
@@ -60,21 +44,7 @@ ADR-010 cerrado el 2026-10-11 y ADR-011 cerrado el 2026-10-19; ambos registrados
 
 ---
 
-#### ADR-014 · Proveedor y estrategia de despliegue
-
-- **Estado:** `[PENDIENTE]`
-- **Bloquea:** FASE-10, RNF-OPS-001
-- **Opciones:** Railway o Render (backend + PostgreSQL gestionado) con Vercel para el frontend; alternativamente infraestructura de la Dirección de Tecnología de la universidad.
-- **Pregunta:** ¿El despliegue es en nube pública o en infraestructura institucional?
-
----
-
-#### ADR-015 · Integración con sistemas institucionales
-
-- **Estado:** `[PENDIENTE]`
-- **Bloquea:** FASE-10, RNF-INT-001
-- **Contexto:** el documento base menciona autenticación institucional y bases de datos institucionales sin especificar protocolos ni contactos.
-- **Pregunta:** ¿Existe un contacto en la Dirección de Tecnología y un protocolo disponible (SAML, LDAP, OAuth2, API de estudiantes)? Si no lo hay, ¿se declara fuera de alcance para esta versión?
+ADR-014 y ADR-015 cerrados el 2026-12-02 y registrados en [§2](#2-decisiones-cerradas). No quedan decisiones abiertas.
 
 ---
 
@@ -96,6 +66,9 @@ Se registran aquí al confirmarse. Formato obligatorio:
 | ADR-010 | Granularidad de franjas: (1) sesión de 60 min; (2) bloques fijos de 60 min; (3) capacidad configurable, por defecto 1; (4) máximo 1 reserva activa por estudiante, asignatura y semana; (5) plantilla semanal recurrente que genera franjas concretas; (6) anticipación mínima de 2 h para reservar. Capacidad, límite y anticipación son parámetros configurables; cada franja guarda inicio y fin explícitos. **Ampliación 2026-10-15:** la capacidad de cada franja o plantilla la elige el monitor (1 = individual, >1 = grupal); semántica de cupos R1–R4 en el detalle. | `[CONFIRMADO]` | Nicolás García Orozco (2026-10-11) · Alejandro Puerta Loaiza (ampliación) | 2026-10-11 · 2026-10-15 | FASE-03, FASE-04, DDD §4.3, §4.4, §5 y §6.1, SAD §4.4, TRD §3 |
 | ADR-011 | Política de cancelación: (1) el estudiante cancela con al menos 4 h de anticipación al inicio de la franja; (2) si cancela fuera de esa ventana, la reserva queda como inasistencia (`NO_SHOW`) en su historial y el cupo se libera igualmente; (3) el monitor puede cancelar una reserva con justificación obligatoria y queda registrado el autor (la notificación se documenta como evento de dominio, no se implementa en v1); (4) sin penalización por inasistencias reiteradas en v1: solo se miden y se reportan. | `[CONFIRMADO]` | Alejandro Puerta Loaiza | 2026-10-19 | FASE-04, DDD §4.4, §5 (RN-005) y §6.2, TRD §3 (HU-04) |
 | ADR-012 | Repositorio de materiales: (1) disco local tras Django storages; (2) cualquier documento salvo ejecutables, con verificación del contenido real en formatos conocidos; (3) videos solo como enlace de YouTube embebido; (4) 20 MB por documento, configurable; (5) suben el monitor asignado y el docente de la asignatura en el período actual, ven todos los autenticados; (6) sin antivirus en v1, como deuda técnica. | `[CONFIRMADO]` | Alejandro Puerta Loaiza | 2026-10-20 | FASE-07, DDD §4.7 y §5 (RN-008), TRD §3 (HU-08), SAD |
+| ADR-013 | Métricas administrativas: seis fórmulas explícitas (monitorías realizadas, estudiantes atendidos, demanda por asignatura, horarios de mayor demanda, valoración de monitores y cumplimiento del programa), `committed_hours` como total del período, horas cumplidas como suma de `duration_minutes` de las sesiones registradas, y exportación a Excel (RF-092). Detalle abajo. | `[CONFIRMADO]` | Alejandro Puerta Loaiza (escala 1–5 y mínimo de 2: dueño de producto, 2026-11-10) | 2026-12-02 | FASE-09, DDD §5 (RN-010), TRD §4.9 y HU-10 |
+| ADR-014 | Despliegue: **Vercel** (frontend) + **Railway** (backend, gunicorn + WhiteNoise) + **Neon** (PostgreSQL). Vercel reenvía `/api/*` a Railway, de modo que el navegador ve un solo sitio y las cookies de sesión son de primera parte. Despliegue automático desde `main`; migraciones en el *pre-deploy* de Railway. Guía en `docs/DESPLIEGUE.md`. | `[CONFIRMADO]` | Alejandro Puerta Loaiza | 2026-12-02 | FASE-10, TRD (RNF-OPS-001), `docs/DESPLIEGUE.md` |
+| ADR-015 | Integración con sistemas institucionales: **fuera de alcance de la versión 1**. El acceso sigue siendo por correo `@unal.edu.co` y contraseña (ADR-009); la capa de autenticación queda desacoplada para integrarla en una versión futura. | `[CONFIRMADO]` | Alejandro Puerta Loaiza | 2026-12-02 | FASE-10, TRD (RNF-INT-001) |
 
 ---
 
@@ -212,6 +185,38 @@ Se conserva el contexto original de cada ADR para trazabilidad.
 | C. Sesiones de Django | Nativo, probado | Acoplamiento fuerte entre frontend y backend |
 
 - **Pregunta:** ¿Confirmas JWT en cookies `HttpOnly` con `simplejwt`, dejando el SSO institucional como integración futura?
+
+---
+
+#### ADR-013 · Definición exacta de las métricas administrativas
+
+- **Estado:** `[CONFIRMADO]` 2026-12-02 · Alejandro Puerta Loaiza. La escala 1–5 y el mínimo de 2 evaluaciones ya estaban confirmados desde el 2026-11-10 (gate de FASE-06).
+- **Contexto:** HU-10 vale 13 puntos y es la historia más grande del backlog. Sin fórmulas explícitas, cada número del panel sería una interpretación del implementador.
+
+**Alcance de una consulta.** Se consulta un período académico (por defecto, el actual), opcionalmente una asignatura y opcionalmente un rango de días completos en hora de Bogotá. Una sesión o una reserva entra en el alcance según su franja: la asignatura, el período y la fecha de inicio de la franja (`slot.starts_at`).
+
+| # | Métrica | Fórmula confirmada |
+|---|---|---|
+| M1 | Monitorías realizadas | Número de `TutoringSession` registradas en el alcance. Se desglosa en sesiones **con asistencia** (al menos un `ATTENDED`) y sesiones **solo con inasistencia** (todas `NO_SHOW`). |
+| M2 | Estudiantes atendidos | Número de estudiantes distintos con al menos un `SessionAttendance = ATTENDED` en el alcance. |
+| M3 | Demanda por asignatura | Reservas del alcance cuyo estado **no** es `CANCELLED` (es decir, `CONFIRMED` + `COMPLETED` + `NO_SHOW`; la cancelación tardía ya queda como `NO_SHOW` según ADR-011), agrupadas por asignatura. Se informa aparte el desglose por estado, incluidas las canceladas, que no suman a la demanda. |
+| M4 | Horarios de mayor demanda | La misma base de M3, agrupada por día de la semana y hora local de inicio de la franja. |
+| M5 | Valoración de monitores | Promedio de `Evaluation.rating` (escala entera 1–5) redondeado a 2 decimales; con menos de 2 evaluaciones se muestra "sin datos suficientes". |
+| M6 | Cumplimiento del programa | Por asignación (monitor, asignatura, período), siempre sobre el **período completo**; el rango de fechas no lo modifica. Ver tabla siguiente. |
+
+| Indicador de M6 | Fórmula |
+|---|---|
+| Horas comprometidas | `MonitorAssignment.committed_hours`: **total del período**, no horas por semana. |
+| Horas cumplidas | Σ `duration_minutes` / 60 de las sesiones que el monitor registró en franjas de esa asignatura y período. Cuenta aunque ningún estudiante haya asistido: el monitor estuvo disponible. |
+| Horas faltantes | máx(comprometidas − cumplidas, 0). |
+| % de cumplimiento | cumplidas / comprometidas × 100, con 1 decimal; puede superar 100. |
+| Avance del período | días transcurridos (incluido hoy) / días del período, acotado entre 0 y 1. |
+| Horas esperadas a la fecha | comprometidas × avance del período. |
+| Estado | `COMPLETED` (cumplido) si cumplidas ≥ comprometidas; `ON_TRACK` (al día) si cumplidas ≥ esperadas; `BEHIND` (atrasado) en otro caso. |
+| Horas programadas | Horas de franjas futuras no canceladas del monitor en esa asignatura y período: lo que ya tiene agendado para cerrar la brecha. |
+| Franjas por registrar | Franjas ya terminadas, no canceladas, con reservas `CONFIRMED` y sin sesión registrada: horas que pueden estar cumplidas pero aún no constan. |
+
+**Exportación (RF-092):** archivo `.xlsx` con una hoja por bloque (Resumen, Cumplimiento por monitor, Demanda por asignatura, Horarios de mayor demanda), con el mismo alcance que el panel.
 
 ---
 
@@ -351,7 +356,7 @@ Provienen de la definición original del proyecto y se consideran confirmadas po
 | FASE-06 | Ninguno (escala 1–5 y mínimo de 2 evaluaciones de ADR-013, y anonimato frente al monitor de RF-062, confirmados el 2026-11-10) |
 | FASE-07 | Ninguno (ADR-012 confirmado el 2026-10-20) |
 | FASE-08 | Ninguno (ADR-008 confirmado; RF-083 confirmado el 2026-11-10 por el dueño de producto: "dificultades frecuentes" son los `Topic` más repetidos en las sesiones de los cursos del docente, ordenados por frecuencia, sin migraciones nuevas) |
-| FASE-09 | ADR-013 |
-| FASE-10 | ADR-014, ADR-015 |
+| FASE-09 | Ninguno (ADR-013 confirmado el 2026-12-02) |
+| FASE-10 | Ninguno (ADR-014 y ADR-015 confirmados el 2026-12-02) |
 
-> **3 decisiones abiertas. 12 cerradas. FASE-01 ya no tiene ADR bloqueantes; su inicio depende del DoD de FASE-00 y de confirmar sus contratos y criterios (gate G1).**
+> **0 decisiones abiertas. 15 cerradas. FASE-01 ya no tiene ADR bloqueantes; su inicio depende del DoD de FASE-00 y de confirmar sus contratos y criterios (gate G1).**
