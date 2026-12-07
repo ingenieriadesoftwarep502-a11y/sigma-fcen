@@ -168,6 +168,7 @@ SPECTACULAR_SETTINGS = {
         "ReservationStatusEnum": "apps.reservations.domain.rules.ReservationStatus",
         "MaterialKindEnum": "apps.materials.domain.rules.MaterialKind",
         "AttendanceEnum": "apps.tutoring_sessions.domain.rules.AttendanceStatus",
+        "ComplianceStatusEnum": "apps.analytics.domain.metrics.ComplianceStatus",
     },
 }
 
