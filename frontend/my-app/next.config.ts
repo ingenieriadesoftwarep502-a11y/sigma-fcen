@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { networkInterfaces } from "node:os";
 import path from "node:path";
 import { parseEnv } from "node:util";
 import type { NextConfig } from "next";
@@ -49,6 +50,12 @@ const nextConfig: NextConfig = {
   // Next.js would answer /api/v1/auth/login/ with a 308 to the slash-less path, breaking POSTs.
   skipTrailingSlashRedirect: true,
   rewrites: async () => apiRewrites(process.env.API_PROXY_TARGET),
+  // Dev only: lets a phone on the LAN load /_next resources (HMR, chunks),
+  // whatever network this machine is on.
+  allowedDevOrigins: Object.values(networkInterfaces())
+    .flat()
+    .filter((iface) => iface?.family === "IPv4" && !iface.internal)
+    .map((iface) => iface!.address),
 };
 
 export default nextConfig;
