@@ -8,6 +8,9 @@ djangorestframework-simplejwt==5.5.1
 django-cors-headers==4.9.0
 django-environ==0.14.0
 drf-spectacular==0.30.0
+# WSGI server and static files in production (FASE-10, ADR-014).
+gunicorn==27.0.1
+whitenoise==6.12.0
 openpyxl==3.1.5
 psycopg[binary]==3.3.6
 

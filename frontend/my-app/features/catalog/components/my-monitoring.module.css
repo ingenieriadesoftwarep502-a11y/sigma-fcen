@@ -11,6 +11,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.notice {
+  font-size: 0.875rem;
+  color: var(--warning);
+}
+
 .total {
   color: var(--text);
   font-weight: 600;

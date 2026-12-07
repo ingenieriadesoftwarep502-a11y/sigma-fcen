@@ -165,6 +165,7 @@ Mismo vocabulario en documentos, código, pruebas e interfaz. El detalle semánt
 | RF-090 | El administrador debe disponer de un panel con las métricas clave del programa | Media | `[CONFIRMADO]` 2026-12-02 (ADR-013) | — |
 | RF-091 | Las métricas deben poder filtrarse por período y por asignatura | Media | `[CONFIRMADO]` 2026-12-02 (ADR-013; también por rango de fechas) | — |
 | RF-092 | El panel debe poder exportarse | Baja | `[CONFIRMADO]` 2026-12-02 — Excel (`.xlsx`), una hoja por bloque | — |
+| RF-093 | Cada monitor debe ver su propio cumplimiento de horas por asignatura y período (comprometidas, cumplidas, faltantes, esperadas a la fecha, porcentaje y estado), con las mismas fórmulas del panel administrativo y sin valoraciones | Media | `[CONFIRMADO]` 2026-12-06 — solicitado por Alejandro Puerta Loaiza; se muestra en «Mis monitorías» | — |
 
 ---
 
@@ -189,7 +190,7 @@ Mismo vocabulario en documentos, código, pruebas e interfaz. El detalle semánt
 | RNF-MAN-002 | Mantenibilidad | API versionada bajo el prefijo `/api/v1/` | Revisión de rutas | `[PROPUESTA]` |
 | RNF-OBS-001 | Observabilidad | Registro estructurado de errores con identificador de correlación | Revisión de configuración de logging | `[PROPUESTA]` |
 | RNF-OPS-001 | Operación | Entorno reproducible con un solo comando documentado | Un integrante ajeno levanta el proyecto siguiendo el README | `[CONFIRMADO]` ADR-005 (PostgreSQL local) |
-| RNF-INT-001 | Integración | Compatibilidad futura con autenticación institucional | Diseño de capa de autenticación desacoplada | `[PENDIENTE]` ADR-015 |
+| RNF-INT-001 | Integración | Compatibilidad futura con autenticación institucional | Diseño de capa de autenticación desacoplada | `[CONFIRMADO]` ADR-015: fuera de alcance de la v1 |
 | RNF-DAT-001 | Datos | Todas las marcas de tiempo en UTC; presentación en `America/Bogota` | Prueba de conversión de zona horaria | `[PROPUESTA]` |
 | RNF-DAT-002 | Datos | Borrado lógico en usuarios, sesiones y evaluaciones | Revisión de modelos | `[PROPUESTA]` |
 
@@ -441,7 +442,7 @@ Cada requisito se conecta con su historia, su fase y su regla de negocio. Un req
 | RF-060 a RF-063 | HU-07 | FASE-06 | RN-007 | Bloqueado |
 | RF-070 a RF-073 | HU-08 | FASE-07 | RN-008 | En curso |
 | RF-080 a RF-083 | HU-09 | FASE-08 | RN-009 | En revisión |
-| RF-090 a RF-092 | HU-10 | FASE-09 | RN-010 | En curso |
+| RF-090 a RF-093 | HU-10 | FASE-09 | RN-010 | En curso |
 
 ---
 

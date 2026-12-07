@@ -9,6 +9,7 @@ import {
   listMyAssignments,
   type MonitorOwnAssignment,
 } from "@/lib/catalog";
+import { listMyCompliance, type OwnCompliance } from "@/lib/metrics";
 
 const replace = vi.fn();
 let searchParams = new URLSearchParams();
@@ -17,6 +18,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace }),
   usePathname: () => "/mis-monitorias",
   useSearchParams: () => searchParams,
+}));
+vi.mock("@/lib/metrics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/metrics")>()),
+  listMyCompliance: vi.fn(),
 }));
 vi.mock("@/lib/catalog", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/catalog")>()),
@@ -55,12 +60,43 @@ const MECANICA: MonitorOwnAssignment = {
 };
 
 const listMock = vi.mocked(listMyAssignments);
+const complianceMock = vi.mocked(listMyCompliance);
+
+const CALCULO_COMPLIANCE: OwnCompliance = {
+  assignment_id: 10,
+  subject: { id: 1, code: "MAT-101", name: "Cálculo diferencial" },
+  term: "2026-2",
+  committed_hours: 6,
+  fulfilled_hours: 2.75,
+  remaining_hours: 3.25,
+  expected_hours: 3,
+  scheduled_hours: 1,
+  compliance_pct: 45.8,
+  status: "BEHIND",
+  session_count: 3,
+  students_attended: 2,
+  unrecorded_slots: 1,
+};
+const MECANICA_COMPLIANCE: OwnCompliance = {
+  ...CALCULO_COMPLIANCE,
+  assignment_id: 11,
+  subject: { id: 2, code: "FIS-201", name: "Mecánica" },
+  committed_hours: 4,
+  fulfilled_hours: 4,
+  remaining_hours: 0,
+  expected_hours: 2,
+  scheduled_hours: 0,
+  compliance_pct: 100,
+  status: "COMPLETED",
+  unrecorded_slots: 0,
+};
 
 describe("MyMonitoring", () => {
   beforeEach(() => {
     searchParams = new URLSearchParams();
     vi.mocked(listAllTerms).mockResolvedValue([TERM_2, TERM_1]);
     vi.mocked(getCurrentTerm).mockResolvedValue(TERM_2);
+    complianceMock.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -148,5 +184,53 @@ describe("MyMonitoring", () => {
     fireEvent.click(screen.getByRole("button", { name: "Intentar de nuevo" }));
 
     expect(await screen.findByRole("article", { name: /Mecánica/ })).toBeInTheDocument();
+  });
+
+  describe("own compliance (RF-093)", () => {
+    it("shows on each card how the monitor is doing against the commitment", async () => {
+      listMock.mockResolvedValue([CALCULO, MECANICA]);
+      complianceMock.mockResolvedValue([CALCULO_COMPLIANCE, MECANICA_COMPLIANCE]);
+      render(<MyMonitoring />);
+
+      const calculo = await screen.findByRole("article", { name: /Cálculo diferencial/ });
+      await waitFor(() => expect(calculo).toHaveTextContent("45,8 %"));
+      expect(calculo).toHaveTextContent("Atrasado");
+      expect(calculo).toHaveTextContent("2,75 h de 6 h cumplidas");
+      expect(calculo).toHaveTextContent("Te faltan 3,25 h");
+      expect(calculo).toHaveTextContent("A hoy deberías llevar 3 h");
+      expect(calculo).toHaveTextContent("1 franja por registrar");
+      const mecanica = screen.getByRole("article", { name: /Mecánica/ });
+      expect(mecanica).toHaveTextContent("Cumplido");
+      expect(mecanica).not.toHaveTextContent("por registrar");
+    });
+
+    it("sums the whole term at the top", async () => {
+      listMock.mockResolvedValue([CALCULO, MECANICA]);
+      complianceMock.mockResolvedValue([CALCULO_COMPLIANCE, MECANICA_COMPLIANCE]);
+      render(<MyMonitoring />);
+
+      // (2.75 + 4) of (6 + 4) h = 67.5 %.
+      expect(
+        await screen.findByText("Llevas 6,75 h de 10 h comprometidas (67,5 %)"),
+      ).toBeInTheDocument();
+    });
+
+    it("asks for the compliance of the term being viewed", async () => {
+      searchParams = new URLSearchParams("periodo=2026-1");
+      listMock.mockResolvedValue([]);
+      render(<MyMonitoring />);
+
+      await waitFor(() => expect(complianceMock).toHaveBeenCalledWith("2026-1", expect.any(AbortSignal)));
+    });
+
+    it("keeps the cards when the compliance cannot be read", async () => {
+      listMock.mockResolvedValue([CALCULO]);
+      complianceMock.mockRejectedValue(new ApiError(500, "falló", { detail: "Servidor caído." }));
+      render(<MyMonitoring />);
+
+      const calculo = await screen.findByRole("article", { name: /Cálculo diferencial/ });
+      expect(await screen.findByText(/No pudimos calcular tu avance/)).toBeInTheDocument();
+      expect(calculo).not.toHaveTextContent("Atrasado");
+    });
   });
 });

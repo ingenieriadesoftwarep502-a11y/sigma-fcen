@@ -425,6 +425,7 @@ Catálogo normativo. **Cada regla exige al menos dos pruebas: camino feliz y vio
 | 010.3 | Las métricas son de solo lectura: no modifican datos operativos | `[CONFIRMADO]` 2026-12-02 |
 | 010.4 | Fórmulas exactas de las seis métricas: ADR-013 | `[CONFIRMADO]` 2026-12-02 |
 | 010.5 | `committed_hours` es el total del período; el cumplimiento se mide siempre sobre el período completo | `[CONFIRMADO]` 2026-12-02 |
+| 010.6 | Un monitor solo ve el cumplimiento de sus propias asignaciones, calculado con la misma fórmula que ve el administrador; nunca ve valoraciones por asignatura (RF-062) | `[CONFIRMADO]` 2026-12-06 (RF-093) |
 
 ---
 

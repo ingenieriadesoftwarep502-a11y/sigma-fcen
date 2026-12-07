@@ -16,6 +16,8 @@ export type MonitorCompliance = Schemas["MonitorCompliance"];
 export type ComplianceStatus = MonitorCompliance["status"];
 export type SubjectDemand = Schemas["SubjectDemand"];
 export type PeakHour = Schemas["PeakHour"];
+/** RF-093: a monitor's own compliance per assignment, without rating or identity. */
+export type OwnCompliance = Schemas["OwnCompliance"];
 
 export type MetricsFilters = {
   /** Term code; null is the current term. */
@@ -58,6 +60,14 @@ export function listMonitorCompliance(
 ): Promise<MonitorCompliance[]> {
   const query = queryString({ term: filters.term, subject: filters.subject });
   return apiRequest<MonitorCompliance[]>(`/analytics/compliance/${query}`, { signal });
+}
+
+/**
+ * RF-093: the signed-in monitor's committed, fulfilled and remaining hours per assignment of a
+ * term (null: the current one). Same formula as the administrator's panel.
+ */
+export function listMyCompliance(term: string | null, signal?: AbortSignal): Promise<OwnCompliance[]> {
+  return apiRequest<OwnCompliance[]>(`/analytics/compliance/mine/${queryString({ term })}`, { signal });
 }
 
 /** RF-092: the panel as an .xlsx workbook with one sheet per block. */

@@ -9,9 +9,12 @@ import EmptyState from "@/components/ui/empty-state";
 import Icon from "@/components/ui/icon";
 import PageHeader from "@/components/ui/page-header";
 import { nextSlotLabel } from "@/features/availability/labels";
+import ComplianceMeter from "@/features/metrics/components/compliance-meter";
+import { formatHours, formatPercent } from "@/features/metrics/format";
 import { requestErrorMessage } from "@/lib/api-client";
 import { myAssignmentPath } from "@/lib/auth";
 import { isTermCode, listMyAssignments, type MonitorOwnAssignment } from "@/lib/catalog";
+import { listMyCompliance, type OwnCompliance } from "@/lib/metrics";
 import { useUrlQuery } from "@/lib/use-url-query";
 
 import { countLabel, creditsLabel, hoursLabel } from "../labels";
@@ -27,6 +30,12 @@ type AssignmentsState =
   | { status: "ready"; request: Request; assignments: MonitorOwnAssignment[] }
   | { status: "error"; request: Request; message: string };
 
+/** RF-093: the monitor's own compliance, by assignment id; it never blocks the cards. */
+type ComplianceState =
+  | { status: "loading" }
+  | { status: "ready"; request: Request; byAssignment: Map<number, OwnCompliance> }
+  | { status: "error"; request: Request };
+
 /**
  * One assignment as a card that opens its availability workspace: the subject, the hours
  * committed, how much availability it has published and who teaches its groups. The whole
@@ -34,9 +43,11 @@ type AssignmentsState =
  */
 function AssignmentCard({
   assignment,
+  compliance,
   index,
 }: {
   assignment: MonitorOwnAssignment;
+  compliance: OwnCompliance | undefined;
   index: number;
 }) {
   const { subject, teachers } = assignment;
@@ -94,6 +105,8 @@ function AssignmentCard({
         </ul>
       </div>
 
+      {compliance && <ComplianceMeter compliance={compliance} />}
+
       <footer className={styles.footer}>
         <p className={styles.teachers}>
           {teachers.length === 0
@@ -112,8 +125,8 @@ function AssignmentCard({
 }
 
 /**
- * A monitor's own subjects in a term, the hours committed to each and the teachers of their
- * groups (RN-009.1): never the whole catalog. Each card summarizes the assignment's
+ * A monitor's own subjects in a term, the hours committed to each, how far they have got
+ * (RF-093) and the teachers of their groups (RN-009.1): never the whole catalog. Each card summarizes the assignment's
  * availability and opens its workspace, scoped to its subject and term (T-03.16). The term follows the current one unless the
  * person picks another.
  */
@@ -124,7 +137,24 @@ export default function MyMonitoring() {
     return { term: term && isTermCode(term) ? term : null, attempt: 0 };
   });
   const [state, setState] = useState<AssignmentsState>({ status: "loading" });
+  const [compliance, setCompliance] = useState<ComplianceState>({ status: "loading" });
   const { terms, current } = useTerms();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listMyCompliance(request.term, controller.signal).then(
+      (rows) => {
+        if (!controller.signal.aborted) {
+          const byAssignment = new Map(rows.map((row) => [row.assignment_id, row]));
+          setCompliance({ status: "ready", request, byAssignment });
+        }
+      },
+      () => {
+        if (!controller.signal.aborted) setCompliance({ status: "error", request });
+      },
+    );
+    return () => controller.abort();
+  }, [request]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -152,6 +182,10 @@ export default function MyMonitoring() {
   const termLabel = request.term ?? current?.code ?? null;
   const assignments = state.status === "ready" && settled ? state.assignments : null;
   const totalHours = assignments?.reduce((sum, item) => sum + item.committed_hours, 0) ?? 0;
+  const own =
+    compliance.status === "ready" && compliance.request === request ? compliance.byAssignment : null;
+  const complianceFailed = compliance.status === "error" && compliance.request === request;
+  const fulfilledHours = own ? [...own.values()].reduce((sum, row) => sum + row.fulfilled_hours, 0) : 0;
 
   return (
     <section className={cards.page} aria-labelledby="my-monitoring-title">
@@ -216,10 +250,26 @@ export default function MyMonitoring() {
             >{`${hoursLabel(totalHours)} comprometidas en el período`}</span>
             <span aria-hidden="true">·</span>
             <span>{countLabel(assignments.length, "asignatura", "asignaturas")}</span>
+            {own && own.size > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{`Llevas ${formatHours(Math.round(fulfilledHours * 100) / 100)} de ${formatHours(totalHours)} comprometidas (${formatPercent(totalHours > 0 ? Math.round((fulfilledHours / totalHours) * 1000) / 10 : 0)})`}</span>
+              </>
+            )}
           </p>
+          {complianceFailed && (
+            <p className={styles.notice} role="status">
+              No pudimos calcular tu avance en horas. Recarga la página en un momento.
+            </p>
+          )}
           <div className={cards.grid}>
             {assignments.map((assignment, index) => (
-              <AssignmentCard key={assignment.id} assignment={assignment} index={index} />
+              <AssignmentCard
+                key={assignment.id}
+                assignment={assignment}
+                compliance={own?.get(assignment.id)}
+                index={index}
+              />
             ))}
           </div>
         </>

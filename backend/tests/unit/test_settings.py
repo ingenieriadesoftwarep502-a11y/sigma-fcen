@@ -146,3 +146,60 @@ def test_production_requires_the_email_credentials(
 
     with pytest.raises(ImproperlyConfigured, match=missing_key):
         _import_fresh("mi_proyecto.settings.production", isolated_env)
+
+
+# --- Deployment: Railway behind the Vercel proxy (FASE-10, ADR-014 confirmed 2026-12-02) ----
+
+
+def test_production_accepts_a_generic_smtp_password(isolated_env: pytest.MonkeyPatch) -> None:
+    # Gmail or any SMTP relay: the password is not a Resend key.
+    isolated_env.delenv("RESEND_API_KEY")
+    isolated_env.setenv("EMAIL_HOST_PASSWORD", "app-password-only-for-tests")
+
+    production = _import_fresh("mi_proyecto.settings.production", isolated_env)
+
+    assert production.EMAIL_HOST_PASSWORD == "app-password-only-for-tests"
+
+
+def test_t_10_2_production_trusts_the_proxy_and_forces_https(
+    isolated_env: pytest.MonkeyPatch,
+) -> None:
+    production = _import_fresh("mi_proyecto.settings.production", isolated_env)
+
+    # Railway terminates TLS and forwards the original scheme in X-Forwarded-Proto.
+    assert production.SECURE_PROXY_SSL_HEADER == ("HTTP_X_FORWARDED_PROTO", "https")
+    assert production.SECURE_SSL_REDIRECT is True
+    assert production.SECURE_HSTS_SECONDS > 0
+    # Railway's health probe calls the container over plain HTTP.
+    assert production.SECURE_REDIRECT_EXEMPT == [r"^api/v1/health/$"]
+
+
+def test_t_10_2_https_redirect_can_be_disabled_for_a_local_production_run(
+    isolated_env: pytest.MonkeyPatch,
+) -> None:
+    isolated_env.setenv("SECURE_SSL_REDIRECT", "False")
+
+    production = _import_fresh("mi_proyecto.settings.production", isolated_env)
+
+    assert production.SECURE_SSL_REDIRECT is False
+
+
+def test_static_files_are_served_by_whitenoise(isolated_env: pytest.MonkeyPatch) -> None:
+    base = _import_fresh("mi_proyecto.settings.base", isolated_env)
+    production = _import_fresh("mi_proyecto.settings.production", isolated_env)
+
+    security = base.MIDDLEWARE.index("django.middleware.security.SecurityMiddleware")
+    assert base.MIDDLEWARE[security + 1] == "whitenoise.middleware.WhiteNoiseMiddleware"
+    assert base.STATIC_ROOT == base.BASE_DIR / "staticfiles"
+    assert (
+        production.STORAGES["staticfiles"]["BACKEND"]
+        == "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    )
+
+
+def test_production_reuses_database_connections(isolated_env: pytest.MonkeyPatch) -> None:
+    production = _import_fresh("mi_proyecto.settings.production", isolated_env)
+
+    assert production.DATABASES["default"]["CONN_MAX_AGE"] == 60
+    # Neon suspends idle computes; a stale connection is replaced instead of failing.
+    assert production.DATABASES["default"]["CONN_HEALTH_CHECKS"] is True

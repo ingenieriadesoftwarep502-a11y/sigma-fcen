@@ -184,4 +184,4 @@ Se actualiza al cerrar cada fase.
 | FASE-07 | Abierto (ADR-012 confirmado el 2026-10-20) | Completa — adelantada por capacidad libre | Pendiente: CI, PRs y ticket de antivirus | — |
 | FASE-08 | Abierto (RF-083 confirmado el 2026-11-10: temas más repetidos, opción A) | Completa | Pendiente: CI, PRs y verificación manual con dos docentes | — |
 | FASE-09 | Abierto (ADR-013 confirmado el 2026-12-02) | En curso | Pendiente: CI y PRs | — |
-| FASE-10 | Bloqueado | No iniciada | — | — |
+| FASE-10 | Abierto (ADR-014 y ADR-015 confirmados el 2026-12-02) | En curso: despliegue preparado | Pendiente: resto del endurecimiento (§4) | — |

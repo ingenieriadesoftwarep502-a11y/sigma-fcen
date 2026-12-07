@@ -53,6 +53,35 @@ paths:
           description: Error en el formato de SAD §6.3 (type, title, detail…).
         '403':
           description: Error en el formato de SAD §6.3 (type, title, detail…).
+  /api/v1/analytics/compliance/mine/:
+    get:
+      operationId: analytics_compliance_mine_list
+      description: 'RF-093: the signed-in monitor''s own hours, per assignment of
+        a term (default: current).'
+      parameters:
+      - in: query
+        name: term
+        schema:
+          type: string
+          title: Código
+        description: Código del período; por defecto, el actual.
+      tags:
+      - analytics
+      security:
+      - cookieJWT: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OwnCompliance'
+          description: ''
+        '400':
+          description: Error en el formato de SAD §6.3 (type, title, detail…).
+        '403':
+          description: Error en el formato de SAD §6.3 (type, title, detail…).
   /api/v1/analytics/dashboard/:
     get:
       operationId: analytics_dashboard_retrieve
@@ -2865,6 +2894,16 @@ components:
       - monitor_assignments
       - subjects_active
       - term
+    ComplianceStatusEnum:
+      enum:
+      - COMPLETED
+      - ON_TRACK
+      - BEHIND
+      type: string
+      description: |-
+        * `COMPLETED` - COMPLETED
+        * `ON_TRACK` - ON_TRACK
+        * `BEHIND` - BEHIND
     Course:
       type: object
       properties:
@@ -3490,7 +3529,7 @@ components:
           format: double
           description: cumplidas / comprometidas x 100.
         status:
-          $ref: '#/components/schemas/MonitorComplianceStatusEnum'
+          $ref: '#/components/schemas/ComplianceStatusEnum'
         session_count:
           type: integer
           description: Sesiones registradas.
@@ -3517,16 +3556,6 @@ components:
       - subject
       - term
       - unrecorded_slots
-    MonitorComplianceStatusEnum:
-      enum:
-      - COMPLETED
-      - ON_TRACK
-      - BEHIND
-      type: string
-      description: |-
-        * `COMPLETED` - COMPLETED
-        * `ON_TRACK` - ON_TRACK
-        * `BEHIND` - BEHIND
     MonitorIdentity:
       type: object
       properties:
@@ -3645,6 +3674,65 @@ components:
       - completed
       - on_track
       - total
+    OwnCompliance:
+      type: object
+      description: 'RF-093: a monitor''s own compliance. No rating (RF-062) and no
+        identity: it is theirs.'
+      properties:
+        assignment_id:
+          type: integer
+        subject:
+          $ref: '#/components/schemas/SubjectReference'
+        term:
+          type: string
+        committed_hours:
+          type: integer
+          description: Horas comprometidas en el período.
+        fulfilled_hours:
+          type: number
+          format: double
+          description: Σ duración de las sesiones registradas / 60.
+        remaining_hours:
+          type: number
+          format: double
+          description: máx(comprometidas - cumplidas, 0).
+        expected_hours:
+          type: number
+          format: double
+          description: Horas que deberías llevar a hoy.
+        scheduled_hours:
+          type: number
+          format: double
+          description: Horas de franjas futuras no canceladas.
+        compliance_pct:
+          type: number
+          format: double
+          description: cumplidas / comprometidas x 100.
+        status:
+          $ref: '#/components/schemas/ComplianceStatusEnum'
+        session_count:
+          type: integer
+          description: Sesiones registradas.
+        students_attended:
+          type: integer
+          description: Estudiantes distintos que asistieron.
+        unrecorded_slots:
+          type: integer
+          description: Franjas terminadas con reservas confirmadas y sin sesión registrada.
+      required:
+      - assignment_id
+      - committed_hours
+      - compliance_pct
+      - expected_hours
+      - fulfilled_hours
+      - remaining_hours
+      - scheduled_hours
+      - session_count
+      - status
+      - students_attended
+      - subject
+      - term
+      - unrecorded_slots
     PaginatedAcademicTermList:
       type: object
       required:
